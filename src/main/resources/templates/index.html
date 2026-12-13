@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Market Watchlist</title>
+</head>
+<body>
+<header>
+    <h1>Market Watchlist</h1>
+</header>
+
+<main>
+    <article>
+        <h2 th:text="${assetName}"></h2>
+        <p>Sample data</p>
+
+        <dl>
+            <dt>Ticker</dt>
+            <dd th:text="${ticker}"></dd>
+
+            <dt>Exchange</dt>
+            <dd th:text="${exchange}"></dd>
+
+            <dt>Currency</dt>
+            <dd th:text="${currency}"></dd>
+
+            <dt>Latest close</dt>
+            <dd th:text="${latestClose}"></dd>
+
+            <dt>Daily change</dt>
+            <dd th:text="${dailyChange}"></dd>
+        </dl>
+    </article>
+</main>
+</body>
+</html>
