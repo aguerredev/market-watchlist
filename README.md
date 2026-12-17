@@ -8,7 +8,14 @@ with a short explanation of what each indicator measures.
 
 The home page displays a sample ETF quote. A Spring MVC controller supplies
 the sample data, and Thymeleaf renders the page.
-The home page supports English and Spanish. Use the language links in the header to switch languages. The browser remembers your choice.
+
+Use the language links in the header to switch between English and Spanish.
+The browser remembers your choice, and prices and percentages follow the
+selected locale.
+
+The app calculates the daily change by subtracting the previous close from
+the latest close and dividing the difference by the previous close. For
+example, a move from EUR 100.00 to EUR 102.50 is a daily change of +2.50%.
 
 ## Run locally
 
@@ -71,7 +78,7 @@ flowchart LR
 
 ## Roadmap
 
-1. Calculate daily change from two sample closing prices.
-2. Display a price history chart and add the first moving average.
+1. Display a price history chart.
+2. Add the first moving average and explain how to read it.
 3. Save watchlist entries and price history.
 4. Connect a market data provider and keep a demo mode that runs without an API key.
