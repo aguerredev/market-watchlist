@@ -8,6 +8,7 @@ with a short explanation of what each indicator measures.
 
 The home page displays a sample ETF quote. A Spring MVC controller supplies
 the sample data, and Thymeleaf renders the page.
+The home page supports English and Spanish. Use the language links in the header to switch languages. The browser remembers your choice.
 
 ## Run locally
 
@@ -70,8 +71,7 @@ flowchart LR
 
 ## Roadmap
 
-1. Add an English and Spanish language selector.
-2. Calculate daily change from two sample closing prices.
-3. Display a price history chart and add the first moving average.
-4. Save watchlist entries and price history.
-5. Connect a market data provider and keep a demo mode that runs without an API key.
+1. Calculate daily change from two sample closing prices.
+2. Display a price history chart and add the first moving average.
+3. Save watchlist entries and price history.
+4. Connect a market data provider and keep a demo mode that runs without an API key.

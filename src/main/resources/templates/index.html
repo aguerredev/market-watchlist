@@ -1,5 +1,6 @@
 <!doctype html>
-<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      th:lang="${#locale.toLanguageTag()}">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -8,27 +9,31 @@
 <body>
 <header>
     <h1>Market Watchlist</h1>
+    <nav th:aria-label="#{home.language}">
+        <a th:href="@{/(lang='en-US')}" lang="en">English</a>
+        <a th:href="@{/(lang='es-ES')}" lang="es">Espa&ntilde;ol</a>
+    </nav>
 </header>
 
 <main>
     <article>
         <h2 th:text="${assetName}"></h2>
-        <p>Sample data</p>
+        <p th:text="#{home.sample-data}">Sample data</p>
 
         <dl>
             <dt>Ticker</dt>
             <dd th:text="${ticker}"></dd>
 
-            <dt>Exchange</dt>
+            <dt th:text="#{home.exchange}">Exchange</dt>
             <dd th:text="${exchange}"></dd>
 
-            <dt>Currency</dt>
+            <dt th:text="#{home.currency}">Currency</dt>
             <dd th:text="${currency}"></dd>
 
-            <dt>Latest close</dt>
+            <dt th:text="#{home.latest-close}">Latest close</dt>
             <dd th:text="${latestClose}"></dd>
 
-            <dt>Daily change</dt>
+            <dt th:text="#{home.daily-change}">Daily change</dt>
             <dd th:text="${dailyChange}"></dd>
         </dl>
     </article>
