@@ -6,13 +6,13 @@ with a short explanation of what each indicator measures.
 
 ## Current status
 
-The home page starts with two sample ETF quotes: `DEMO` (Xetra, EUR) and
+The home page starts with two sample ETF quotes, `DEMO` (Xetra, EUR) and
 `DEMO2` (NYSE Arca, USD). Select a quote to view its latest close, daily
 change, moving average, and chart of five closing prices.
 
 You can remove quotes from the watchlist and add them again from the sample
-catalog. Watchlist changes are stored in the browser's session. When the
-list is empty, the page prompts you to add a quote.
+catalog. Watchlist changes are stored in the HTTP session. When the list
+is empty, the page prompts you to add a quote.
 
 The 3-session simple moving average uses the last three closes. A close above
 a rising average gives a bullish reading. A close below a falling average
@@ -36,6 +36,30 @@ Open [localhost:8080](http://localhost:8080/) to see the sample watchlist.
 The chart loads Chart.js from jsDelivr and requires an internet connection
 in the browser.
 
+## Local PostgreSQL
+
+Docker Compose provides a local PostgreSQL 17 instance for persistence
+development. The sample app currently runs independently of the database.
+
+With Docker running, start PostgreSQL from the repository root:
+
+```bash
+docker compose up -d --wait
+```
+
+Connect with the following local development settings.
+
+| Setting | Value |
+| --- | --- |
+| Host | `127.0.0.1` |
+| Port | `5433` |
+| Database | `market_watchlist` |
+| User | `market_watchlist` |
+| Password | `market_watchlist_dev` |
+
+Run `docker compose down` to stop and remove the container. The
+`postgres_data` volume preserves the database for the next start.
+
 ## Tests
 
 Run the build and tests from the repository root:
@@ -52,9 +76,8 @@ and adding or removing entries from the watchlist.
 Market Watchlist is a single Spring Boot application. Spring MVC handles
 web requests, Thymeleaf renders HTML on the server, and Chart.js draws
 the price chart in the browser. The current watchlist lives in the HTTP
-session.
-
-The diagram shows the planned architecture.
+session. Docker Compose provides the local database for the planned
+persistence layer.
 
 ```mermaid
 flowchart LR
@@ -89,16 +112,18 @@ flowchart LR
 - **Web** handles requests and prepares the data displayed on each page.
   Thymeleaf renders that data and uses translation files for interface text.
   Chart.js displays the price history in the browser.
-- **Quote service** coordinates fetching and storing prices for a listing.
-  The app identifies a listing by its ticker and exchange and records its
-  trading currency.
+- **Quote service** will coordinate fetching and storing prices for a listing.
+  The planned listing model identifies a quote by ticker and exchange and
+  records its trading currency.
 - **Indicator calculations** take prices as input and calculate daily changes,
   moving averages, and short-term readings.
-- **Market data client** retrieves historical prices and converts the
+- **Market data client** will retrieve historical prices and convert the
   provider's response into the app's quote format.
-- **Persistence** stores watchlist entries and historical prices in PostgreSQL.
+- **Persistence** will store watchlist entries and historical prices in
+  PostgreSQL.
 
 ## Roadmap
 
-1. Persist watchlist entries and price history.
-2. Connect a market data provider and keep a demo mode that runs without an API key.
+1. Connect Spring Boot to PostgreSQL and create the watchlist schema.
+2. Persist watchlist entries and price history.
+3. Connect a market data provider and keep a demo mode that runs without an API key.
