@@ -12,12 +12,18 @@ import java.util.Locale;
 import io.github.aguerredev.market_watchlist.quotes.DailyChange;
 import io.github.aguerredev.market_watchlist.quotes.MovingAverage;
 import io.github.aguerredev.market_watchlist.quotes.MovingAverageTrend;
+import io.github.aguerredev.market_watchlist.watchlist.SampleWatchlist;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.ModelAttribute;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.SessionAttributes;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 @Controller
+@SessionAttributes("watchlist")
 public class HomeController {
 
     private static final String DEFAULT_SYMBOL = "DEMO";
@@ -48,20 +54,41 @@ public class HomeController {
             )
     );
 
+    @ModelAttribute("watchlist")
+    public SampleWatchlist createWatchlist() {
+        var initialSymbols = SAMPLE_QUOTES.stream()
+                .map(SampleQuote::getTicker)
+                .toList();
+
+        return new SampleWatchlist(initialSymbols);
+    }
+
     @GetMapping("/")
     public String home(
             @RequestParam(name = "symbol", defaultValue = DEFAULT_SYMBOL) String symbol,
+            @ModelAttribute(value = "watchlist", binding = false) SampleWatchlist watchlist,
             Model model,
             Locale locale) {
-        var quote = SAMPLE_QUOTES.stream()
-                .filter(sample -> sample.getTicker().equals(symbol))
-                .findFirst();
+        var watchedSymbols = watchlist.symbols();
+        var watchedQuotes = SAMPLE_QUOTES.stream()
+                .filter(quote -> watchedSymbols.contains(quote.getTicker()))
+                .toList();
+        var availableQuotes = SAMPLE_QUOTES.stream()
+                .filter(quote -> !watchedSymbols.contains(quote.getTicker()))
+                .toList();
 
-        if (quote.isEmpty()) {
-            return "redirect:/";
+        model.addAttribute("watchedQuotes", watchedQuotes);
+        model.addAttribute("availableQuotes", availableQuotes);
+
+        if (watchedQuotes.isEmpty()) {
+            return "index";
         }
 
-        var selectedQuote = quote.orElseThrow();
+        var selectedQuote = watchedQuotes.stream()
+                .filter(quote -> quote.getTicker().equals(symbol))
+                .findFirst()
+                .orElse(watchedQuotes.getFirst());
+
         var chartPrices = selectedQuote.history().stream()
                 .map(ClosingPrice::price)
                 .toList();
@@ -96,7 +123,6 @@ public class HomeController {
                 .map(close -> close.date().format(dateFormat))
                 .toList();
 
-        model.addAttribute("sampleQuotes", SAMPLE_QUOTES);
         model.addAttribute("assetName", selectedQuote.name());
         model.addAttribute("ticker", selectedQuote.getTicker());
         model.addAttribute("exchange", selectedQuote.getExchange());
@@ -117,6 +143,30 @@ public class HomeController {
         model.addAttribute("chartPrices", chartPrices);
 
         return "index";
+    }
+
+    @PostMapping("/watchlist/add")
+    public String addQuote(
+            @RequestParam("symbol") String symbol,
+            @ModelAttribute(value = "watchlist", binding = false) SampleWatchlist watchlist,
+            RedirectAttributes redirectAttributes) {
+        var isKnownSymbol = SAMPLE_QUOTES.stream()
+                .anyMatch(quote -> quote.getTicker().equals(symbol));
+
+        if (isKnownSymbol) {
+            watchlist.add(symbol);
+            redirectAttributes.addAttribute("symbol", symbol);
+        }
+
+        return "redirect:/";
+    }
+
+    @PostMapping("/watchlist/remove")
+    public String removeQuote(
+            @RequestParam("symbol") String symbol,
+            @ModelAttribute(value = "watchlist", binding = false) SampleWatchlist watchlist) {
+        watchlist.remove(symbol);
+        return "redirect:/";
     }
 
     private record ClosingPrice(LocalDate date, BigDecimal price) {

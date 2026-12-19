@@ -6,17 +6,19 @@ with a short explanation of what each indicator measures.
 
 ## Current status
 
-The home page has a watchlist with two sample ETF quotes. Select `DEMO`
-(Xetra, EUR) or `DEMO2` (NYSE Arca, USD) to view its quote and a chart of
-five daily closing prices. The latest close, daily change, and simple
-moving average all come from the selected price series.
+The home page starts with two sample ETF quotes: `DEMO` (Xetra, EUR) and
+`DEMO2` (NYSE Arca, USD). Select a quote to view its latest close, daily
+change, moving average, and chart of five closing prices.
 
-The daily change compares the last two closes. The 3-session simple moving
-average uses the last three closes. A close above a rising average gives a
-bullish reading. A close below a falling average gives a bearish reading.
-Opposing directions give a mixed reading. A flat average or a close that
-matches the average gives a neutral reading. The comparisons use the
-displayed price precision.
+You can remove quotes from the watchlist and add them again from the sample
+catalog. Watchlist changes are stored in the browser's session. When the
+list is empty, the page prompts you to add a quote.
+
+The 3-session simple moving average uses the last three closes. A close above
+a rising average gives a bullish reading. A close below a falling average
+gives a bearish reading. Opposing directions give a mixed reading. A flat
+average or a close that matches the average gives a neutral reading. The
+comparisons use the displayed price precision.
 
 Use the language links in the header to switch between English and Spanish.
 The browser remembers your language choice, and switching languages keeps
@@ -42,14 +44,15 @@ Run the build and tests from the repository root:
 ./mvnw verify
 ```
 
-The indicator unit tests cover daily changes, moving average windows,
-invalid inputs, and the combinations of price position and average direction.
+Unit tests cover daily changes, moving average windows, trend readings,
+and adding or removing entries from the watchlist.
 
 ## Architecture
 
 Market Watchlist is a single Spring Boot application. Spring MVC handles
 web requests, Thymeleaf renders HTML on the server, and Chart.js draws
-the price chart in the browser.
+the price chart in the browser. The current watchlist lives in the HTTP
+session.
 
 The diagram shows the planned architecture.
 
@@ -76,6 +79,7 @@ flowchart LR
     Quotes -->|Pass prices for calculation| Indicators
     Quotes -->|Fetch market data| Provider
     Quotes -->|Read and save price history| Storage
+    Web -->|Read and update the watchlist| Storage
     Provider --> API
     Storage --> DB
 ```
@@ -89,14 +93,12 @@ flowchart LR
   The app identifies a listing by its ticker and exchange and records its
   trading currency.
 - **Indicator calculations** take prices as input and calculate daily changes,
-  moving averages, and short-term readings. Unit tests exercise these
-  calculations directly with sample prices.
+  moving averages, and short-term readings.
 - **Market data client** retrieves historical prices and converts the
   provider's response into the app's quote format.
 - **Persistence** stores watchlist entries and historical prices in PostgreSQL.
 
 ## Roadmap
 
-1. Allow adding and removing quotes from the watchlist.
-2. Persist watchlist entries and price history.
-3. Connect a market data provider and keep a demo mode that runs without an API key.
+1. Persist watchlist entries and price history.
+2. Connect a market data provider and keep a demo mode that runs without an API key.
