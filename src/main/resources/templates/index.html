@@ -35,7 +35,23 @@
 
             <dt th:text="#{home.daily-change}">Daily change</dt>
             <dd th:text="${dailyChange}"></dd>
+
+            <dt th:text="#{home.moving-average(${movingAveragePeriod})}"></dt>
+            <dd th:text="${movingAverage}"
+                aria-describedby="moving-average-description"></dd>
         </dl>
+
+        <div id="moving-average-description">
+            <div th:switch="${movingAverageComparison}">
+                <p th:case="1"
+                   th:text="#{home.moving-average-above(${latestClose}, ${movingAverage})}"></p>
+                <p th:case="-1"
+                   th:text="#{home.moving-average-below(${latestClose}, ${movingAverage})}"></p>
+                <p th:case="0"
+                   th:text="#{home.moving-average-equal(${latestClose})}"></p>
+            </div>
+            <p th:text="#{home.moving-average-description(${movingAveragePeriod})}"></p>
+        </div>
 
         <section aria-labelledby="price-history-title">
             <h3 id="price-history-title" th:text="#{home.price-history}">Price history</h3>

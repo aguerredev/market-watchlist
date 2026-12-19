@@ -7,25 +7,41 @@ with a short explanation of what each indicator measures.
 ## Current status
 
 The home page displays a sample ETF quote and an interactive chart of five
-daily closing prices. The latest close and the daily change both come from
-the same price series. A move from EUR 100.00 to EUR 102.50 gives a daily
-change of +2.50%.
+daily closing prices. The latest close, daily change, and simple moving
+average all come from the same price series.
+
+The daily change compares the last two closes. A move from EUR 100.00 to
+EUR 102.50 gives a daily change of +2.50%. The 3-session simple moving
+average uses the last three closes and gives EUR 100.58 for the sample
+series. The quote explains where the latest close sits relative to that
+average and how quickly a short window responds to new prices.
 
 Use the language links in the header to switch between English and Spanish.
-The browser remembers your choice. The quote and the chart use the selected
-locale to format their values.
+The browser remembers your choice. The quote and chart format values for
+the selected locale.
 
 ## Run locally
 
 Requires JDK 21. From the repository root, run:
 
 ```bash
-bash ./mvnw spring-boot:run
+./mvnw spring-boot:run
 ```
 
 Open [localhost:8080](http://localhost:8080/) to see the sample quote and chart.
 The chart loads Chart.js from jsDelivr and requires an internet connection
 in the browser.
+
+## Tests
+
+Run the build and tests from the repository root:
+
+```bash
+./mvnw verify
+```
+
+The indicator unit tests cover positive, negative, and unchanged daily
+moves, a zero previous close, moving average windows, and invalid periods.
 
 ## Architecture
 
@@ -71,14 +87,14 @@ flowchart LR
   The app identifies a listing by its ticker and exchange and records its
   trading currency.
 - **Indicator calculations** take prices as input and return values such as
-  daily changes and moving averages. They can be tested with sample prices
-  without starting Spring or connecting to a provider or database.
+  daily changes and moving averages. Unit tests exercise these calculations
+  directly with sample prices.
 - **Market data client** retrieves historical prices and converts the
   provider's response into the app's quote format.
 - **Persistence** stores watchlist entries and historical prices in PostgreSQL.
 
 ## Roadmap
 
-1. Add the first moving average and explain how to read it.
-2. Save watchlist entries and price history.
+1. Add a watchlist for selecting which quotes to follow.
+2. Persist watchlist entries and price history.
 3. Connect a market data provider and keep a demo mode that runs without an API key.
