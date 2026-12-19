@@ -6,26 +6,21 @@ with a short explanation of what each indicator measures.
 
 ## Current status
 
-The home page displays a sample ETF quote and an interactive chart of five
-daily closing prices. The latest close, daily change, and simple moving
-average all come from the same price series.
+The home page has a watchlist with two sample ETF quotes. Select `DEMO`
+(Xetra, EUR) or `DEMO2` (NYSE Arca, USD) to view its quote and a chart of
+five daily closing prices. The latest close, daily change, and simple
+moving average all come from the selected price series.
 
-The daily change compares the last two closes. A move from EUR 100.00 to
-EUR 102.50 gives a daily change of +2.50%. The 3-session simple moving
-average uses the last three closes and gives EUR 100.58 for the sample
-series.
-
-The quote compares the latest close with the current average and compares
-the current average with the previous session's average. A close above a
-rising average gives a bullish reading. A close below a falling average
-gives a bearish reading. Opposing directions give a mixed reading. A flat
-average or a close that matches the average gives a neutral reading.
-These comparisons use the displayed price precision and describe recent
-price action over the sample's short indicator window.
+The daily change compares the last two closes. The 3-session simple moving
+average uses the last three closes. A close above a rising average gives a
+bullish reading. A close below a falling average gives a bearish reading.
+Opposing directions give a mixed reading. A flat average or a close that
+matches the average gives a neutral reading. The comparisons use the
+displayed price precision.
 
 Use the language links in the header to switch between English and Spanish.
-The browser remembers your choice. The quote and chart format values for
-the selected locale.
+The browser remembers your language choice, and switching languages keeps
+the selected quote open.
 
 ## Run locally
 
@@ -35,7 +30,7 @@ Requires JDK 21. From the repository root, run:
 ./mvnw spring-boot:run
 ```
 
-Open [localhost:8080](http://localhost:8080/) to see the sample quote and chart.
+Open [localhost:8080](http://localhost:8080/) to see the sample watchlist.
 The chart loads Chart.js from jsDelivr and requires an internet connection
 in the browser.
 
@@ -102,6 +97,6 @@ flowchart LR
 
 ## Roadmap
 
-1. Add a watchlist for selecting which quotes to follow.
+1. Allow adding and removing quotes from the watchlist.
 2. Persist watchlist entries and price history.
 3. Connect a market data provider and keep a demo mode that runs without an API key.

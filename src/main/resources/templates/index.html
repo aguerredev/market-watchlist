@@ -9,9 +9,21 @@
 <body>
 <header>
     <h1>Market Watchlist</h1>
+
     <nav th:aria-label="#{home.language}">
-        <a th:href="@{/(lang='en-US')}" lang="en">English</a>
-        <a th:href="@{/(lang='es-ES')}" lang="es">Espa&ntilde;ol</a>
+        <a th:href="@{/(symbol=${ticker},lang='en-US')}" lang="en">English</a>
+        <a th:href="@{/(symbol=${ticker},lang='es-ES')}" lang="es">Espa&ntilde;ol</a>
+    </nav>
+
+    <nav aria-labelledby="watchlist-title">
+        <h2 id="watchlist-title" th:text="#{home.watchlist}">Watchlist</h2>
+        <ul>
+            <li th:each="quote : ${sampleQuotes}">
+                <a th:href="@{/(symbol=${quote.ticker})}"
+                   th:attr="aria-current=${quote.ticker == ticker ? 'page' : null}"
+                   th:text="|${quote.ticker} (${quote.exchange})|"></a>
+            </li>
+        </ul>
     </nav>
 </header>
 

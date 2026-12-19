@@ -15,30 +15,54 @@ import io.github.aguerredev.market_watchlist.quotes.MovingAverageTrend;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 
 @Controller
 public class HomeController {
 
-    private static final String SAMPLE_ASSET_NAME = "Global Equity ETF";
-    private static final String SAMPLE_TICKER = "DEMO";
-    private static final String SAMPLE_EXCHANGE = "Xetra";
-    private static final Currency SAMPLE_CURRENCY = Currency.getInstance("EUR");
-
+    private static final String DEFAULT_SYMBOL = "DEMO";
     private static final int MOVING_AVERAGE_PERIOD = 3;
     private static final int PERCENT_FRACTION_DIGITS = 2;
     private static final String CHART_DATE_PATTERN = "d MMM";
 
-    private static final List<ClosingPrice> SAMPLE_HISTORY = List.of(
-            new ClosingPrice(LocalDate.of(2026, 12, 7), new BigDecimal("98.50")),
-            new ClosingPrice(LocalDate.of(2026, 12, 8), new BigDecimal("99.75")),
-            new ClosingPrice(LocalDate.of(2026, 12, 9), new BigDecimal("99.25")),
-            new ClosingPrice(LocalDate.of(2026, 12, 10), new BigDecimal("100.00")),
-            new ClosingPrice(LocalDate.of(2026, 12, 11), new BigDecimal("102.50"))
+    private static final List<SampleQuote> SAMPLE_QUOTES = List.of(
+            new SampleQuote(
+                    "Global Equity ETF", DEFAULT_SYMBOL, "Xetra", Currency.getInstance("EUR"),
+                    List.of(
+                            new ClosingPrice(LocalDate.of(2026, 12, 7), new BigDecimal("98.50")),
+                            new ClosingPrice(LocalDate.of(2026, 12, 8), new BigDecimal("99.75")),
+                            new ClosingPrice(LocalDate.of(2026, 12, 9), new BigDecimal("99.25")),
+                            new ClosingPrice(LocalDate.of(2026, 12, 10), new BigDecimal("100.00")),
+                            new ClosingPrice(LocalDate.of(2026, 12, 11), new BigDecimal("102.50"))
+                    )
+            ),
+            new SampleQuote(
+                    "US Equity ETF", "DEMO2", "NYSE Arca", Currency.getInstance("USD"),
+                    List.of(
+                            new ClosingPrice(LocalDate.of(2026, 12, 7), new BigDecimal("51.00")),
+                            new ClosingPrice(LocalDate.of(2026, 12, 8), new BigDecimal("50.75")),
+                            new ClosingPrice(LocalDate.of(2026, 12, 9), new BigDecimal("50.50")),
+                            new ClosingPrice(LocalDate.of(2026, 12, 10), new BigDecimal("50.00")),
+                            new ClosingPrice(LocalDate.of(2026, 12, 11), new BigDecimal("49.00"))
+                    )
+            )
     );
 
     @GetMapping("/")
-    public String home(Model model, Locale locale) {
-        var chartPrices = SAMPLE_HISTORY.stream()
+    public String home(
+            @RequestParam(name = "symbol", defaultValue = DEFAULT_SYMBOL) String symbol,
+            Model model,
+            Locale locale) {
+        var quote = SAMPLE_QUOTES.stream()
+                .filter(sample -> sample.getTicker().equals(symbol))
+                .findFirst();
+
+        if (quote.isEmpty()) {
+            return "redirect:/";
+        }
+
+        var selectedQuote = quote.orElseThrow();
+        var chartPrices = selectedQuote.history().stream()
                 .map(ClosingPrice::price)
                 .toList();
         var previousPrices = chartPrices.subList(0, chartPrices.size() - 1);
@@ -48,9 +72,10 @@ public class HomeController {
         var currentAverage = MovingAverage.calculate(chartPrices, MOVING_AVERAGE_PERIOD);
         var previousAverage = MovingAverage.calculate(previousPrices, MOVING_AVERAGE_PERIOD);
 
-        var priceDigits = SAMPLE_CURRENCY.getDefaultFractionDigits();
+        var tradingCurrency = selectedQuote.currency();
+        var priceDigits = tradingCurrency.getDefaultFractionDigits();
         var priceFormat = NumberFormat.getCurrencyInstance(locale);
-        priceFormat.setCurrency(SAMPLE_CURRENCY);
+        priceFormat.setCurrency(tradingCurrency);
         priceFormat.setMinimumFractionDigits(priceDigits);
         priceFormat.setMaximumFractionDigits(priceDigits);
 
@@ -67,14 +92,15 @@ public class HomeController {
         var changePrefix = dailyChange.signum() > 0 ? "+" : "";
 
         var dateFormat = DateTimeFormatter.ofPattern(CHART_DATE_PATTERN, locale);
-        var chartLabels = SAMPLE_HISTORY.stream()
+        var chartLabels = selectedQuote.history().stream()
                 .map(close -> close.date().format(dateFormat))
                 .toList();
 
-        model.addAttribute("assetName", SAMPLE_ASSET_NAME);
-        model.addAttribute("ticker", SAMPLE_TICKER);
-        model.addAttribute("exchange", SAMPLE_EXCHANGE);
-        model.addAttribute("currency", SAMPLE_CURRENCY.getCurrencyCode());
+        model.addAttribute("sampleQuotes", SAMPLE_QUOTES);
+        model.addAttribute("assetName", selectedQuote.name());
+        model.addAttribute("ticker", selectedQuote.getTicker());
+        model.addAttribute("exchange", selectedQuote.getExchange());
+        model.addAttribute("currency", tradingCurrency.getCurrencyCode());
         model.addAttribute("latestClose", priceFormat.format(displayedClose));
         model.addAttribute("dailyChange", changePrefix + percentFormat.format(dailyChange));
         model.addAttribute("movingAverage", priceFormat.format(displayedAverage));
@@ -94,5 +120,18 @@ public class HomeController {
     }
 
     private record ClosingPrice(LocalDate date, BigDecimal price) {
+    }
+
+    private record SampleQuote(
+            String name, String ticker, String exchange, Currency currency,
+            List<ClosingPrice> history) {
+
+        public String getTicker() {
+            return ticker;
+        }
+
+        public String getExchange() {
+            return exchange;
+        }
     }
 }
