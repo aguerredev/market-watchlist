@@ -50,6 +50,9 @@
                 <p th:case="0"
                    th:text="#{home.moving-average-equal(${latestClose})}"></p>
             </div>
+
+            <p th:text="${#messages.msg(movingAverageTrendKey, previousMovingAverage, movingAverage)}"></p>
+
             <p th:text="#{home.moving-average-description(${movingAveragePeriod})}"></p>
         </div>
 

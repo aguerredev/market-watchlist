@@ -11,6 +11,7 @@ import java.util.Locale;
 
 import io.github.aguerredev.market_watchlist.quotes.DailyChange;
 import io.github.aguerredev.market_watchlist.quotes.MovingAverage;
+import io.github.aguerredev.market_watchlist.quotes.MovingAverageTrend;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -40,20 +41,25 @@ public class HomeController {
         var chartPrices = SAMPLE_HISTORY.stream()
                 .map(ClosingPrice::price)
                 .toList();
-        var previousClose = chartPrices.get(chartPrices.size() - 2);
+        var previousPrices = chartPrices.subList(0, chartPrices.size() - 1);
         var latestClose = chartPrices.getLast();
-        var dailyChange = DailyChange.calculate(previousClose, latestClose);
-        var movingAverage = MovingAverage.calculate(chartPrices, MOVING_AVERAGE_PERIOD);
+        var dailyChange = DailyChange.calculate(previousPrices.getLast(), latestClose);
 
-        var priceFormat = NumberFormat.getCurrencyInstance(locale);
-        priceFormat.setCurrency(SAMPLE_CURRENCY);
+        var currentAverage = MovingAverage.calculate(chartPrices, MOVING_AVERAGE_PERIOD);
+        var previousAverage = MovingAverage.calculate(previousPrices, MOVING_AVERAGE_PERIOD);
 
         var priceDigits = SAMPLE_CURRENCY.getDefaultFractionDigits();
+        var priceFormat = NumberFormat.getCurrencyInstance(locale);
+        priceFormat.setCurrency(SAMPLE_CURRENCY);
         priceFormat.setMinimumFractionDigits(priceDigits);
         priceFormat.setMaximumFractionDigits(priceDigits);
 
         var displayedClose = latestClose.setScale(priceDigits, RoundingMode.HALF_EVEN);
-        var displayedAverage = movingAverage.setScale(priceDigits, RoundingMode.HALF_EVEN);
+        var displayedAverage = currentAverage.setScale(priceDigits, RoundingMode.HALF_EVEN);
+        var displayedPreviousAverage = previousAverage.setScale(priceDigits, RoundingMode.HALF_EVEN);
+
+        var trend = MovingAverageTrend.assess(
+                displayedClose, displayedAverage, displayedPreviousAverage);
 
         var percentFormat = NumberFormat.getPercentInstance(locale);
         percentFormat.setMinimumFractionDigits(PERCENT_FRACTION_DIGITS);
@@ -72,8 +78,15 @@ public class HomeController {
         model.addAttribute("latestClose", priceFormat.format(displayedClose));
         model.addAttribute("dailyChange", changePrefix + percentFormat.format(dailyChange));
         model.addAttribute("movingAverage", priceFormat.format(displayedAverage));
+        model.addAttribute("previousMovingAverage", priceFormat.format(displayedPreviousAverage));
         model.addAttribute("movingAveragePeriod", MOVING_AVERAGE_PERIOD);
         model.addAttribute("movingAverageComparison", displayedClose.compareTo(displayedAverage));
+        model.addAttribute("movingAverageTrendKey", switch (trend) {
+            case BULLISH -> "home.moving-average-trend-bullish";
+            case BEARISH -> "home.moving-average-trend-bearish";
+            case MIXED -> "home.moving-average-trend-mixed";
+            case NEUTRAL -> "home.moving-average-trend-neutral";
+        });
         model.addAttribute("chartLabels", chartLabels);
         model.addAttribute("chartPrices", chartPrices);
 
