@@ -13,8 +13,15 @@ average all come from the same price series.
 The daily change compares the last two closes. A move from EUR 100.00 to
 EUR 102.50 gives a daily change of +2.50%. The 3-session simple moving
 average uses the last three closes and gives EUR 100.58 for the sample
-series. The quote explains where the latest close sits relative to that
-average and how quickly a short window responds to new prices.
+series.
+
+The quote compares the latest close with the current average and compares
+the current average with the previous session's average. A close above a
+rising average gives a bullish reading. A close below a falling average
+gives a bearish reading. Opposing directions give a mixed reading. A flat
+average or a close that matches the average gives a neutral reading.
+These comparisons use the displayed price precision and describe recent
+price action over the sample's short indicator window.
 
 Use the language links in the header to switch between English and Spanish.
 The browser remembers your choice. The quote and chart format values for
@@ -40,8 +47,8 @@ Run the build and tests from the repository root:
 ./mvnw verify
 ```
 
-The indicator unit tests cover positive, negative, and unchanged daily
-moves, a zero previous close, moving average windows, and invalid periods.
+The indicator unit tests cover daily changes, moving average windows,
+invalid inputs, and the combinations of price position and average direction.
 
 ## Architecture
 
@@ -86,9 +93,9 @@ flowchart LR
 - **Quote service** coordinates fetching and storing prices for a listing.
   The app identifies a listing by its ticker and exchange and records its
   trading currency.
-- **Indicator calculations** take prices as input and return values such as
-  daily changes and moving averages. Unit tests exercise these calculations
-  directly with sample prices.
+- **Indicator calculations** take prices as input and calculate daily changes,
+  moving averages, and short-term readings. Unit tests exercise these
+  calculations directly with sample prices.
 - **Market data client** retrieves historical prices and converts the
   provider's response into the app's quote format.
 - **Persistence** stores watchlist entries and historical prices in PostgreSQL.
