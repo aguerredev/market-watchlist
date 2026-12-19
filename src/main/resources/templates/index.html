@@ -14,21 +14,47 @@
         <a th:href="@{/(symbol=${ticker},lang='en-US')}" lang="en">English</a>
         <a th:href="@{/(symbol=${ticker},lang='es-ES')}" lang="es">Espa&ntilde;ol</a>
     </nav>
-
-    <nav aria-labelledby="watchlist-title">
-        <h2 id="watchlist-title" th:text="#{home.watchlist}">Watchlist</h2>
-        <ul>
-            <li th:each="quote : ${sampleQuotes}">
-                <a th:href="@{/(symbol=${quote.ticker})}"
-                   th:attr="aria-current=${quote.ticker == ticker ? 'page' : null}"
-                   th:text="|${quote.ticker} (${quote.exchange})|"></a>
-            </li>
-        </ul>
-    </nav>
 </header>
 
 <main>
-    <article>
+    <section aria-labelledby="watchlist-title">
+        <h2 id="watchlist-title" th:text="#{home.watchlist}">Watchlist</h2>
+
+        <p th:if="${#lists.isEmpty(watchedQuotes)}"
+           th:text="#{home.watchlist-empty}">
+            Your watchlist is empty. Add a quote to see its price history.
+        </p>
+
+        <ul th:unless="${#lists.isEmpty(watchedQuotes)}">
+            <li th:each="quote : ${watchedQuotes}">
+                <a th:href="@{/(symbol=${quote.ticker})}"
+                   th:attr="aria-current=${quote.ticker == ticker ? 'page' : null}"
+                   th:text="|${quote.ticker} (${quote.exchange})|"></a>
+
+                <form method="post" th:action="@{/watchlist/remove}">
+                    <input type="hidden" name="symbol" th:value="${quote.ticker}">
+                    <button type="submit"
+                            th:text="#{home.watchlist-remove(${quote.ticker})}">
+                        Remove
+                    </button>
+                </form>
+            </li>
+        </ul>
+
+        <form method="post" th:action="@{/watchlist/add}"
+              th:unless="${#lists.isEmpty(availableQuotes)}">
+            <label for="available-quote"
+                   th:text="#{home.watchlist-select}">Available quotes</label>
+            <select id="available-quote" name="symbol">
+                <option th:each="quote : ${availableQuotes}"
+                        th:value="${quote.ticker}"
+                        th:text="|${quote.ticker} (${quote.exchange})|"></option>
+            </select>
+            <button type="submit" th:text="#{home.watchlist-add}">Add to watchlist</button>
+        </form>
+    </section>
+
+    <article th:if="${ticker != null}">
         <h2 th:text="${assetName}"></h2>
         <p th:text="#{home.sample-data}">Sample data</p>
 
@@ -64,16 +90,17 @@
             </div>
 
             <p th:text="${#messages.msg(movingAverageTrendKey, previousMovingAverage, movingAverage)}"></p>
-
             <p th:text="#{home.moving-average-description(${movingAveragePeriod})}"></p>
         </div>
 
         <section aria-labelledby="price-history-title">
             <h3 id="price-history-title" th:text="#{home.price-history}">Price history</h3>
+
             <div style="max-width: 720px">
                 <canvas id="price-history-chart" role="img"
                         aria-labelledby="price-history-title" hidden></canvas>
             </div>
+
             <p id="chart-unavailable" th:text="#{home.chart-unavailable}">
                 The price chart could not be loaded.
             </p>
@@ -81,8 +108,10 @@
     </article>
 </main>
 
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4.5.1/dist/chart.umd.min.js"></script>
-<script th:inline="javascript">
+<script th:if="${ticker != null}"
+        src="https://cdn.jsdelivr.net/npm/chart.js@4.5.1/dist/chart.umd.min.js"></script>
+
+<script th:if="${ticker != null}" th:inline="javascript">
     const canvas = document.getElementById('price-history-chart');
     const status = document.getElementById('chart-unavailable');
 
