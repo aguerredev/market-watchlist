@@ -33,29 +33,36 @@ Requires JDK 21. From the repository root, run:
 ```
 
 Open [localhost:8080](http://localhost:8080/) to see the sample watchlist.
+The default `demo` profile runs without a database or market data API key.
 The chart loads Chart.js from jsDelivr and requires an internet connection
 in the browser.
 
-## Local PostgreSQL
+## Run with PostgreSQL
 
-Docker Compose provides a local PostgreSQL 17 instance for persistence
-development. The sample app currently runs independently of the database.
-
-With Docker running, start PostgreSQL from the repository root:
+Start PostgreSQL 17 with Docker Compose and run the app with the `postgres`
+profile:
 
 ```bash
 docker compose up -d --wait
+./mvnw spring-boot:run -Dspring-boot.run.profiles=postgres
 ```
 
-Connect with the following local development settings.
+Flyway applies `V1__create_watchlist_entries.sql` at startup. The table uses
+ticker and exchange as its composite primary key. The UI currently reads
+and writes watchlist entries in the HTTP session. Connecting those actions
+to PostgreSQL is the next persistence step.
 
-| Setting | Value |
-| --- | --- |
-| Host | `127.0.0.1` |
-| Port | `5433` |
-| Database | `market_watchlist` |
-| User | `market_watchlist` |
-| Password | `market_watchlist_dev` |
+| Setting | Local default | Environment variable |
+| --- | --- | --- |
+| JDBC URL | `jdbc:postgresql://127.0.0.1:5433/market_watchlist` | `MARKET_WATCHLIST_DB_URL` |
+| User | `market_watchlist` | `MARKET_WATCHLIST_DB_USER` |
+| Password | `market_watchlist_dev` | `MARKET_WATCHLIST_DB_PASSWORD` |
+
+To check that Flyway applied the migration, run this in another terminal:
+
+```bash
+docker compose exec -T postgres psql -U market_watchlist -d market_watchlist -c "SELECT version, description, success FROM flyway_schema_history WHERE version = '1';"
+```
 
 Run `docker compose down` to stop and remove the container. The
 `postgres_data` volume preserves the database for the next start.
@@ -69,15 +76,18 @@ Run the build and tests from the repository root:
 ```
 
 Unit tests cover daily changes, moving average windows, trend readings,
-and adding or removing entries from the watchlist.
+and adding or removing entries from the watchlist. The default test run
+uses the demo profile.
 
 ## Architecture
 
 Market Watchlist is a single Spring Boot application. Spring MVC handles
 web requests, Thymeleaf renders HTML on the server, and Chart.js draws
-the price chart in the browser. The current watchlist lives in the HTTP
-session. Docker Compose provides the local database for the planned
-persistence layer.
+the price chart in the browser. The `postgres` profile connects the app
+to PostgreSQL and applies schema migrations with Flyway.
+
+The diagram shows the planned flow once the app reads and writes data
+through the persistence layer.
 
 ```mermaid
 flowchart LR
@@ -90,6 +100,7 @@ flowchart LR
         Indicators[Indicator calculations]
         Provider[Market data client]
         Storage[Persistence]
+        Migrations[Flyway migrations]
     end
 
     API[Market data provider]
@@ -105,6 +116,7 @@ flowchart LR
     Web -->|Read and update the watchlist| Storage
     Provider --> API
     Storage --> DB
+    Migrations -->|Apply schema changes| DB
 ```
 
 ### Responsibilities
@@ -113,17 +125,15 @@ flowchart LR
   Thymeleaf renders that data and uses translation files for interface text.
   Chart.js displays the price history in the browser.
 - **Quote service** will coordinate fetching and storing prices for a listing.
-  The planned listing model identifies a quote by ticker and exchange and
-  records its trading currency.
 - **Indicator calculations** take prices as input and calculate daily changes,
   moving averages, and short-term readings.
 - **Market data client** will retrieve historical prices and convert the
   provider's response into the app's quote format.
-- **Persistence** will store watchlist entries and historical prices in
-  PostgreSQL.
+- **Persistence** uses Flyway to manage the PostgreSQL schema. A repository
+  will read and write watchlist entries in a later increment.
 
 ## Roadmap
 
-1. Connect Spring Boot to PostgreSQL and create the watchlist schema.
-2. Persist watchlist entries and price history.
-3. Connect a market data provider and keep a demo mode that runs without an API key.
+1. Read and write watchlist entries in PostgreSQL.
+2. Persist price history.
+3. Connect a market data provider while keeping the sample demo available.
