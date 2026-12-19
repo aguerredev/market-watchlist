@@ -36,7 +36,66 @@
             <dt th:text="#{home.daily-change}">Daily change</dt>
             <dd th:text="${dailyChange}"></dd>
         </dl>
+
+        <section aria-labelledby="price-history-title">
+            <h3 id="price-history-title" th:text="#{home.price-history}">Price history</h3>
+            <div style="max-width: 720px">
+                <canvas id="price-history-chart" role="img"
+                        aria-labelledby="price-history-title" hidden></canvas>
+            </div>
+            <p id="chart-unavailable" th:text="#{home.chart-unavailable}">
+                The price chart could not be loaded.
+            </p>
+        </section>
     </article>
 </main>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.5.1/dist/chart.umd.min.js"></script>
+<script th:inline="javascript">
+    const canvas = document.getElementById('price-history-chart');
+    const status = document.getElementById('chart-unavailable');
+
+    if (typeof Chart === 'function') {
+        const locale = document.documentElement.lang;
+        const currency = /*[[${currency}]]*/ 'EUR';
+        const priceFormat = new Intl.NumberFormat(locale, {
+            style: 'currency',
+            currency: currency
+        });
+
+        canvas.hidden = false;
+        new Chart(canvas, {
+            type: 'line',
+            data: {
+                labels: /*[[${chartLabels}]]*/ [],
+                datasets: [{
+                    data: /*[[${chartPrices}]]*/ [],
+                    borderColor: '#245bc4',
+                    backgroundColor: '#245bc4',
+                    pointRadius: 4
+                }]
+            },
+            options: {
+                locale: locale,
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        callbacks: {
+                            label: (point) => priceFormat.format(point.parsed.y)
+                        }
+                    }
+                },
+                scales: {
+                    y: {
+                        ticks: {
+                            callback: (value) => priceFormat.format(value)
+                        }
+                    }
+                }
+            }
+        });
+        status.hidden = true;
+    }
+</script>
 </body>
 </html>
