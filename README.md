@@ -6,16 +6,14 @@ with a short explanation of what each indicator measures.
 
 ## Current status
 
-The home page displays a sample ETF quote. A Spring MVC controller supplies
-the sample data, and Thymeleaf renders the page.
+The home page displays a sample ETF quote and an interactive chart of five
+daily closing prices. The latest close and the daily change both come from
+the same price series. A move from EUR 100.00 to EUR 102.50 gives a daily
+change of +2.50%.
 
 Use the language links in the header to switch between English and Spanish.
-The browser remembers your choice, and prices and percentages follow the
-selected locale.
-
-The app calculates the daily change by subtracting the previous close from
-the latest close and dividing the difference by the previous close. For
-example, a move from EUR 100.00 to EUR 102.50 is a daily change of +2.50%.
+The browser remembers your choice. The quote and the chart use the selected
+locale to format their values.
 
 ## Run locally
 
@@ -25,19 +23,21 @@ Requires JDK 21. From the repository root, run:
 bash ./mvnw spring-boot:run
 ```
 
-Open [localhost:8080](http://localhost:8080/) to see the sample quote.
+Open [localhost:8080](http://localhost:8080/) to see the sample quote and chart.
+The chart loads Chart.js from jsDelivr and requires an internet connection
+in the browser.
 
 ## Architecture
 
 Market Watchlist is a single Spring Boot application. Spring MVC handles
-web requests, Thymeleaf renders HTML on the server, and JavaScript can add
-interactive charts to those pages.
+web requests, Thymeleaf renders HTML on the server, and Chart.js draws
+the price chart in the browser.
 
 The diagram shows the planned architecture.
 
 ```mermaid
 flowchart LR
-    Browser[Browser]
+    Browser[Browser and Chart.js]
 
     subgraph App[Spring Boot application]
         Web[Spring MVC controllers]
@@ -53,7 +53,7 @@ flowchart LR
 
     Browser -->|HTTP request| Web
     Web -->|Page data| Views
-    Views -->|Rendered HTML| Browser
+    Views -->|Rendered HTML and chart data| Browser
     Web -->|Request quote data| Quotes
     Quotes -->|Pass prices for calculation| Indicators
     Quotes -->|Fetch market data| Provider
@@ -66,6 +66,7 @@ flowchart LR
 
 - **Web** handles requests and prepares the data displayed on each page.
   Thymeleaf renders that data and uses translation files for interface text.
+  Chart.js displays the price history in the browser.
 - **Quote service** coordinates fetching and storing prices for a listing.
   The app identifies a listing by its ticker and exchange and records its
   trading currency.
@@ -78,7 +79,6 @@ flowchart LR
 
 ## Roadmap
 
-1. Display a price history chart.
-2. Add the first moving average and explain how to read it.
-3. Save watchlist entries and price history.
-4. Connect a market data provider and keep a demo mode that runs without an API key.
+1. Add the first moving average and explain how to read it.
+2. Save watchlist entries and price history.
+3. Connect a market data provider and keep a demo mode that runs without an API key.
