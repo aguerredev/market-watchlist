@@ -4,23 +4,26 @@ import java.util.Collection;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
-public final class SampleWatchlist {
+public final class SampleWatchlist implements WatchlistStore {
 
-    private final Set<String> symbols = ConcurrentHashMap.newKeySet();
+    private final Set<WatchlistEntry> entries = ConcurrentHashMap.newKeySet();
 
-    public SampleWatchlist(Collection<String> initialSymbols) {
-        symbols.addAll(initialSymbols);
+    public SampleWatchlist(Collection<WatchlistEntry> initialEntries) {
+        entries.addAll(initialEntries);
     }
 
-    public void add(String symbol) {
-        symbols.add(symbol);
+    @Override
+    public Set<WatchlistEntry> entries() {
+        return Set.copyOf(entries);
     }
 
-    public void remove(String symbol) {
-        symbols.remove(symbol);
+    @Override
+    public void add(WatchlistEntry entry) {
+        entries.add(entry);
     }
 
-    public Set<String> symbols() {
-        return Set.copyOf(symbols);
+    @Override
+    public void remove(WatchlistEntry entry) {
+        entries.remove(entry);
     }
 }

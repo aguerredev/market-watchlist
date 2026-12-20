@@ -10,36 +10,36 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class SampleWatchlistTest {
 
-    private static final String DEMO = "DEMO";
-    private static final String DEMO2 = "DEMO2";
+    private static final WatchlistEntry XETRA_ENTRY = new WatchlistEntry("DEMO", "Xetra");
+    private static final WatchlistEntry NYSE_ENTRY = new WatchlistEntry("DEMO", "NYSE Arca");
 
     @Test
-    void addingTheSameSymbolTwiceKeepsOneEntry() {
+    void addingTheSameEntryTwiceKeepsOneEntry() {
         var watchlist = new SampleWatchlist(List.of());
 
-        watchlist.add(DEMO);
-        watchlist.add(DEMO);
+        watchlist.add(XETRA_ENTRY);
+        watchlist.add(XETRA_ENTRY);
 
-        assertEquals(Set.of(DEMO), watchlist.symbols());
+        assertEquals(Set.of(XETRA_ENTRY), watchlist.entries());
     }
 
     @Test
-    void removingASymbolKeepsTheOtherEntries() {
-        var watchlist = new SampleWatchlist(List.of(DEMO, DEMO2));
+    void removingAnEntryKeepsTheSameTickerOnAnotherExchange() {
+        var watchlist = new SampleWatchlist(List.of(XETRA_ENTRY, NYSE_ENTRY));
 
-        watchlist.remove(DEMO);
+        watchlist.remove(XETRA_ENTRY);
 
-        assertEquals(Set.of(DEMO2), watchlist.symbols());
+        assertEquals(Set.of(NYSE_ENTRY), watchlist.entries());
     }
 
     @Test
-    void canRemoveTheLastSymbolAndAddItAgain() {
-        var watchlist = new SampleWatchlist(List.of(DEMO));
+    void canRemoveTheLastEntryAndAddItAgain() {
+        var watchlist = new SampleWatchlist(List.of(XETRA_ENTRY));
 
-        watchlist.remove(DEMO);
-        assertTrue(watchlist.symbols().isEmpty());
+        watchlist.remove(XETRA_ENTRY);
+        assertTrue(watchlist.entries().isEmpty());
 
-        watchlist.add(DEMO);
-        assertEquals(Set.of(DEMO), watchlist.symbols());
+        watchlist.add(XETRA_ENTRY);
+        assertEquals(Set.of(XETRA_ENTRY), watchlist.entries());
     }
 }
