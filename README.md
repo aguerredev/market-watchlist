@@ -4,16 +4,18 @@ Market Watchlist is a web app for tracking stocks and ETFs. It shows
 price history, daily changes, and moving averages with explanations of
 what they suggest about recent price action.
 
-## Current status
+## Version 0.1.0
 
-The app includes two sample ETF quotes, `DEMO` (Xetra, EUR) and `DEMO2`
-(NYSE Arca, USD). The PostgreSQL profile also lets you track `VUAA.XETRA`,
-the EUR listing of Vanguard's S&P 500 UCITS ETF on Xetra.
+The first release includes a sample watchlist and a local PostgreSQL mode
+for tracking `VUAA.XETRA`, the EUR listing of Vanguard's S&P 500 UCITS ETF
+on Xetra.
 
-Select a saved listing to see its closing date, latest close, price history,
-and available indicators. The chart and indicators use the same series.
-Daily change requires two closes, the simple moving average requires three,
-and the comparison with the previous average requires four.
+The demo includes two sample ETF quotes, `DEMO` (Xetra, EUR) and `DEMO2`
+(NYSE Arca, USD). Select a saved listing to see its closing date, latest
+close, price history, and available indicators. The chart and indicators
+use the same series. Daily change requires two closes, the simple moving
+average requires three, and the comparison with the previous average
+requires four.
 
 A close above a rising average gives a bullish reading. A close below a
 falling average gives a bearish reading. Opposing directions give a mixed
@@ -175,6 +177,5 @@ listing from the watchlist leaves its historical prices available.
 
 ## Roadmap
 
-1. Publish the first portfolio release.
-2. Add more index-tracking ETFs and weekly moving averages.
-3. Refresh historical prices on a schedule within the provider's daily limit.
+1. Add more index-tracking ETFs and weekly moving averages.
+2. Refresh historical prices on a schedule within the provider's daily limit.
