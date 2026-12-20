@@ -10,12 +10,15 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 
+import io.github.aguerredev.market_watchlist.quotes.ClosingPrice;
 import io.github.aguerredev.market_watchlist.quotes.DailyChange;
 import io.github.aguerredev.market_watchlist.quotes.MovingAverage;
 import io.github.aguerredev.market_watchlist.quotes.MovingAverageTrend;
+import io.github.aguerredev.market_watchlist.quotes.PostgresClosingPriceRepository;
 import io.github.aguerredev.market_watchlist.watchlist.SampleWatchlist;
 import io.github.aguerredev.market_watchlist.watchlist.WatchlistEntry;
 import io.github.aguerredev.market_watchlist.watchlist.WatchlistStore;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -23,6 +26,7 @@ import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.SessionAttributes;
+import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 @Controller
@@ -37,6 +41,7 @@ public class HomeController {
     private static final String HOME_VIEW = "index";
     private static final String CHART_DATE_PATTERN = "d MMM";
     private static final int MOVING_AVERAGE_PERIOD = 3;
+    private static final int MINIMUM_HISTORY_SIZE = MOVING_AVERAGE_PERIOD + 1;
     private static final int PERCENT_FRACTION_DIGITS = 2;
 
     private static final List<SampleQuote> SAMPLE_QUOTES = List.of(
@@ -63,9 +68,13 @@ public class HomeController {
     );
 
     private final Optional<WatchlistStore> postgresWatchlist;
+    private final Optional<PostgresClosingPriceRepository> postgresClosingPrices;
 
-    public HomeController(Optional<WatchlistStore> postgresWatchlist) {
+    public HomeController(
+            Optional<WatchlistStore> postgresWatchlist,
+            Optional<PostgresClosingPriceRepository> postgresClosingPrices) {
         this.postgresWatchlist = postgresWatchlist;
+        this.postgresClosingPrices = postgresClosingPrices;
     }
 
     @ModelAttribute(WATCHLIST_ATTRIBUTE)
@@ -103,7 +112,17 @@ public class HomeController {
                 .findFirst()
                 .orElse(watchedQuotes.getFirst());
 
-        var chartPrices = selectedQuote.history().stream()
+        var history = postgresClosingPrices
+                .map(repository -> repository.findAll(
+                        selectedQuote.getTicker(), selectedQuote.getExchange(), selectedQuote.currency()))
+                .orElseGet(selectedQuote::history);
+
+        if (history.size() < MINIMUM_HISTORY_SIZE) {
+            throw new ResponseStatusException(
+                    HttpStatus.SERVICE_UNAVAILABLE, "Sample closing price history is incomplete");
+        }
+
+        var chartPrices = history.stream()
                 .map(ClosingPrice::price)
                 .toList();
         var previousPrices = chartPrices.subList(0, chartPrices.size() - 1);
@@ -133,7 +152,7 @@ public class HomeController {
         var changePrefix = dailyChange.signum() > 0 ? "+" : "";
 
         var dateFormat = DateTimeFormatter.ofPattern(CHART_DATE_PATTERN, locale);
-        var chartLabels = selectedQuote.history().stream()
+        var chartLabels = history.stream()
                 .map(close -> close.date().format(dateFormat))
                 .toList();
 
@@ -189,9 +208,6 @@ public class HomeController {
                 .filter(quote -> quote.getTicker().equals(symbol))
                 .map(SampleQuote::entry)
                 .findFirst();
-    }
-
-    private record ClosingPrice(LocalDate date, BigDecimal price) {
     }
 
     private record SampleQuote(
