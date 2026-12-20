@@ -6,18 +6,22 @@ what they suggest about recent price action.
 
 ## Current status
 
-The watchlist includes two sample ETF quotes, `DEMO` (Xetra, EUR) and `DEMO2`
-(NYSE Arca, USD). Add or remove them from the watchlist. Select a saved
-quote to see its latest close, daily change, moving average, and chart.
+The app includes two sample ETF quotes, `DEMO` (Xetra, EUR) and `DEMO2`
+(NYSE Arca, USD). The PostgreSQL profile also lets you track `VUAA.XETRA`,
+the EUR listing of Vanguard's S&P 500 UCITS ETF on Xetra.
 
-The 3-session simple moving average uses the last three closing prices.
-A close above a rising average gives a bullish reading. A close below
-a falling average gives a bearish reading. Opposing directions give a
-mixed reading. A flat average or a close that matches the average gives
-a neutral reading at the displayed price precision.
+Select a saved listing to see its closing date, latest close, price history,
+and available indicators. The chart and indicators use the same series.
+Daily change requires two closes, the simple moving average requires three,
+and the comparison with the previous average requires four.
 
-Use the language links on the home page to switch between English and
-Spanish. The browser remembers the selected language.
+A close above a rising average gives a bullish reading. A close below a
+falling average gives a bearish reading. Opposing directions give a mixed
+reading. A flat average or a close that matches the average gives a neutral
+reading at the displayed price precision.
+
+Use the language links to switch between English and Spanish. The browser
+remembers the selected language and keeps the selected listing open.
 
 ## Run locally
 
@@ -44,6 +48,11 @@ docker compose up -d --wait
 Flyway creates the tables and loads the sample closing prices. The
 watchlist is shared by browsers connected to the same database and
 starts empty on a fresh database.
+
+Select **VUAA (Xetra)** under **Available quotes** to add it. The watchlist
+reads imported prices from PostgreSQL, so opening the chart uses no EODHD
+calls and requires no API token. If you have not imported prices yet, the
+listing shows a message that its history is empty.
 
 | Setting | Local default | Environment variable |
 | --- | --- | --- |
@@ -74,22 +83,16 @@ export EODHD_API_TOKEN
 ```
 
 Open [Market Watchlist](http://127.0.0.1:8080/) and select **Import closing
-prices** in the header. This link is available when both `postgres` and
-`eodhd` are active. The initial import catalog contains `VUAA.XETRA`, the
-EUR listing of Vanguard's S&P 500 UCITS ETF on Xetra.
+prices** in the header. On the import page, select **Import closing prices**
+to download up to 365 days of VUAA daily closes ending yesterday UTC.
+Select **Back to watchlist** to return and open the listing.
 
-On the import page, select **Import closing prices** to download up to
-365 days of daily closes ending yesterday UTC. The page shows the number
-of stored closes and the latest saved close. Select **Back to watchlist**
-to return to the home page.
-
-Opening or refreshing the import page reads PostgreSQL. Submitting the
-form can make one EODHD request. The importer allows one successful
-import per listing per UTC day, waits one minute between attempts for
-the same listing, and allows up to 20 total attempts per UTC day. These
-safeguards apply to a running application instance and reset when it
-restarts. Requests made outside the app count toward the provider's
-quota for the same token.
+Viewing the import page or the watchlist reads PostgreSQL. Submitting the
+import form can make one EODHD request. The importer allows one successful
+import per listing per UTC day, waits one minute between attempts for the
+same listing, and allows up to 20 total attempts per UTC day. These safeguards
+apply to a running instance and reset when it restarts. Requests made
+outside the app count toward the provider's quota for the same token.
 
 PostgreSQL keeps one close per ticker, exchange, and trading date.
 After stopping Spring Boot, clear the token with `unset EODHD_API_TOKEN`.
@@ -111,7 +114,8 @@ docker compose up -d --wait
 
 The EODHD client tests simulate HTTP responses. The import service tests
 cover repeat submissions, independent listings, retries, and the shared
-daily limit.
+daily limit. The home controller tests cover listing selection and the
+values available with zero to four closing prices.
 
 ## Architecture
 
@@ -126,13 +130,13 @@ flowchart LR
     subgraph App[Spring Boot application]
         Home[Watchlist controller]
         Views[Thymeleaf templates]
-        Catalog[Sample quote catalog]
+        SampleCatalog[Sample listings]
+        ImportCatalog[Import listing catalog]
         Indicators[Indicator calculations]
         Session[Session watchlist]
         WatchlistRepository[JDBC watchlist repository]
         PriceRepository[JDBC closing price repository]
         ImportController[Import controller]
-        ImportCatalog[Import listing catalog]
         ImportService[Closing price import service]
         Client[EODHD client]
         Migrations[Flyway migrations and sample data]
@@ -141,20 +145,21 @@ flowchart LR
     DB[(PostgreSQL)]
     EODHD[EODHD API]
 
-    Browser -->|Read watchlist| Home
-    Browser -->|Open import page or submit form| ImportController
+    Browser -->|View and edit watchlist| Home
+    Browser -->|Submit import form| ImportController
     Home --> Views
     ImportController --> Views
     Views -->|Rendered pages| Browser
-    Home --> Catalog
+    Home --> SampleCatalog
+    Home --> ImportCatalog
     Home --> Indicators
     Home --> Session
     Home --> WatchlistRepository
-    Home --> PriceRepository
-    ImportController -->|Resolve selected listing| ImportCatalog
+    Home -->|Read stored closes| PriceRepository
+    ImportController --> ImportCatalog
     ImportController --> ImportService
-    ImportService -->|Fetch closing prices| Client
-    ImportService -->|Read and save closing prices| PriceRepository
+    ImportService -->|Fetch closes| Client
+    ImportService -->|Save closes| PriceRepository
     Client --> EODHD
     WatchlistRepository --> DB
     PriceRepository --> DB
@@ -170,6 +175,6 @@ listing from the watchlist leaves its historical prices available.
 
 ## Roadmap
 
-1. Show imported VUAA data in the watchlist and price chart.
+1. Publish the first portfolio release.
 2. Add more index-tracking ETFs and weekly moving averages.
 3. Refresh historical prices on a schedule within the provider's daily limit.

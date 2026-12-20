@@ -11,8 +11,8 @@
     <h1>Market Watchlist</h1>
 
     <nav th:aria-label="#{home.language}">
-        <a th:href="@{/(symbol=${ticker},lang='en-US')}" lang="en">English</a>
-        <a th:href="@{/(symbol=${ticker},lang='es-ES')}" lang="es">Espa&ntilde;ol</a>
+        <a th:href="@{/(symbol=${selectedSymbol},lang='en-US')}" lang="en">English</a>
+        <a th:href="@{/(symbol=${selectedSymbol},lang='es-ES')}" lang="es">Espa&ntilde;ol</a>
     </nav>
 
     <p th:if="${@environment.matchesProfiles('postgres &amp; eodhd')}">
@@ -25,22 +25,18 @@
         <h2 id="watchlist-title" th:text="#{home.watchlist}">Watchlist</h2>
 
         <p th:if="${#lists.isEmpty(watchedQuotes)}"
-           th:text="#{home.watchlist-empty}">
-            Your watchlist is empty. Add a quote to see its price history.
-        </p>
+           th:text="#{home.watchlist-empty}">Your watchlist is empty.</p>
 
         <ul th:unless="${#lists.isEmpty(watchedQuotes)}">
             <li th:each="quote : ${watchedQuotes}">
-                <a th:href="@{/(symbol=${quote.ticker})}"
-                   th:attr="aria-current=${quote.ticker == ticker ? 'page' : null}"
-                   th:text="|${quote.ticker} (${quote.exchange})|"></a>
+                <a th:href="@{/(symbol=${quote.symbol()})}"
+                   th:attr="aria-current=${quote.symbol() == selectedSymbol ? 'page' : null}"
+                   th:text="|${quote.ticker()} (${quote.exchange()})|"></a>
 
                 <form method="post" th:action="@{/watchlist/remove}">
-                    <input type="hidden" name="symbol" th:value="${quote.ticker}">
+                    <input type="hidden" name="symbol" th:value="${quote.symbol()}">
                     <button type="submit"
-                            th:text="#{home.watchlist-remove(${quote.ticker})}">
-                        Remove
-                    </button>
+                            th:text="#{home.watchlist-remove(${quote.ticker()})}">Remove</button>
                 </form>
             </li>
         </ul>
@@ -51,16 +47,16 @@
                    th:text="#{home.watchlist-select}">Available quotes</label>
             <select id="available-quote" name="symbol">
                 <option th:each="quote : ${availableQuotes}"
-                        th:value="${quote.ticker}"
-                        th:text="|${quote.ticker} (${quote.exchange})|"></option>
+                        th:value="${quote.symbol()}"
+                        th:text="|${quote.ticker()} (${quote.exchange()})|"></option>
             </select>
             <button type="submit" th:text="#{home.watchlist-add}">Add to watchlist</button>
         </form>
     </section>
 
-    <article th:if="${ticker != null}">
+    <article th:if="${selectedSymbol != null}">
         <h2 th:text="${assetName}"></h2>
-        <p th:text="#{home.sample-data}">Sample data</p>
+        <p th:if="${sampleData}" th:text="#{home.sample-data}">Sample data</p>
 
         <dl>
             <dt>Ticker</dt>
@@ -72,18 +68,33 @@
             <dt th:text="#{home.currency}">Currency</dt>
             <dd th:text="${currency}"></dd>
 
-            <dt th:text="#{home.latest-close}">Latest close</dt>
-            <dd th:text="${latestClose}"></dd>
+            <th:block th:if="${latestClose != null}">
+                <dt th:text="#{home.latest-close}">Latest close</dt>
+                <dd th:text="${latestClose}"></dd>
 
-            <dt th:text="#{home.daily-change}">Daily change</dt>
-            <dd th:text="${dailyChange}"></dd>
+                <dt th:text="#{home.closing-date}">Closing date</dt>
+                <dd th:text="${latestDate}"></dd>
+            </th:block>
 
-            <dt th:text="#{home.moving-average(${movingAveragePeriod})}"></dt>
-            <dd th:text="${movingAverage}"
-                aria-describedby="moving-average-description"></dd>
+            <th:block th:if="${dailyChange != null}">
+                <dt th:text="#{home.daily-change}">Daily change</dt>
+                <dd th:text="${dailyChange}"></dd>
+            </th:block>
+
+            <th:block th:if="${movingAverage != null}">
+                <dt th:text="#{home.moving-average(${movingAveragePeriod})}"></dt>
+                <dd th:text="${movingAverage}"
+                    aria-describedby="moving-average-description"></dd>
+            </th:block>
         </dl>
 
-        <div id="moving-average-description">
+        <p th:if="${latestClose == null}"
+           th:text="#{home.history-unavailable}">No closing prices are stored for this listing yet.</p>
+
+        <p th:if="${latestClose != null and movingAverageTrendKey == null}"
+           th:text="#{home.indicators-unavailable}">More closing prices are needed for all indicators.</p>
+
+        <div id="moving-average-description" th:if="${movingAverage != null}">
             <div th:switch="${movingAverageComparison}">
                 <p th:case="1"
                    th:text="#{home.moving-average-above(${latestClose}, ${movingAverage})}"></p>
@@ -93,11 +104,12 @@
                    th:text="#{home.moving-average-equal(${latestClose})}"></p>
             </div>
 
-            <p th:text="${#messages.msg(movingAverageTrendKey, previousMovingAverage, movingAverage)}"></p>
+            <p th:if="${movingAverageTrendKey != null}"
+               th:text="${#messages.msg(movingAverageTrendKey, previousMovingAverage, movingAverage)}"></p>
             <p th:text="#{home.moving-average-description(${movingAveragePeriod})}"></p>
         </div>
 
-        <section aria-labelledby="price-history-title">
+        <section th:if="${latestClose != null}" aria-labelledby="price-history-title">
             <h3 id="price-history-title" th:text="#{home.price-history}">Price history</h3>
 
             <div style="max-width: 720px">
@@ -112,12 +124,12 @@
     </article>
 </main>
 
-<script th:if="${ticker != null}"
+<script th:if="${latestClose != null}"
         src="https://cdn.jsdelivr.net/npm/chart.js@4.5.1/dist/chart.umd.min.js"></script>
 
-<script th:if="${ticker != null}" th:inline="javascript">
+<script th:if="${latestClose != null}" th:inline="javascript">
     const canvas = document.getElementById('price-history-chart');
-    const status = document.getElementById('chart-unavailable');
+    const chartStatus = document.getElementById('chart-unavailable');
 
     if (typeof Chart === 'function') {
         const locale = document.documentElement.lang;
@@ -158,7 +170,7 @@
                 }
             }
         });
-        status.hidden = true;
+        chartStatus.hidden = true;
     }
 </script>
 </body>
