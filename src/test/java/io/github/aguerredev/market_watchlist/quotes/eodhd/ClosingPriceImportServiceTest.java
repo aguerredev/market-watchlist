@@ -27,9 +27,9 @@ class ClosingPriceImportServiceTest {
     private static final Currency EUR = Currency.getInstance("EUR");
     private static final String XETRA = "Xetra";
     private static final ImportableListing VUAA =
-            new ImportableListing("VUAA.XETRA", "VUAA", XETRA, EUR);
+            new ImportableListing("VUAA.XETRA", "VUAA", XETRA, EUR, "Vanguard S&P 500 UCITS ETF");
     private static final ImportableListing SXR8 =
-            new ImportableListing("SXR8.XETRA", "SXR8", XETRA, EUR);
+            new ImportableListing("SXR8.XETRA", "SXR8", XETRA, EUR, "iShares Core S&P 500 UCITS ETF");
 
     private static final LocalDate FROM = LocalDate.of(2025, 12, 12);
     private static final LocalDate TO = LocalDate.of(2026, 12, 11);
@@ -40,8 +40,9 @@ class ClosingPriceImportServiceTest {
     private final EodhdClosingPriceClient client = mock(EodhdClosingPriceClient.class);
     private final PostgresClosingPriceRepository repository =
             mock(PostgresClosingPriceRepository.class);
+    private final EodhdRequestBudget budget = new EodhdRequestBudget();
     private final ClosingPriceImportService service =
-            new ClosingPriceImportService(client, repository, Clock.fixed(NOW, ZoneOffset.UTC));
+            new ClosingPriceImportService(client, repository, Clock.fixed(NOW, ZoneOffset.UTC), budget);
 
     @Test
     void savesPricesAndSkipsAnotherCallForTheSameListingAndDay() {
@@ -81,13 +82,25 @@ class ClosingPriceImportServiceTest {
     }
 
     @Test
+    void sharesTheBudgetWithSearchRequests() {
+        for (int attempt = 0; attempt < 20; attempt++) {
+            org.junit.jupiter.api.Assertions.assertTrue(
+                    budget.tryAcquire(LocalDate.ofInstant(NOW, ZoneOffset.UTC)));
+        }
+
+        assertEquals(ClosingPriceImportService.Result.DAILY_LIMIT_REACHED,
+                service.importPrices(VUAA));
+        verifyNoInteractions(client, repository);
+    }
+
+    @Test
     void sharesTheDailyAttemptLimitAcrossListings() {
         int dailyLimit = 20;
         when(client.fetch(anyString(), eq(FROM), eq(TO))).thenReturn(List.of());
 
         for (int index = 0; index < dailyLimit; index++) {
             var ticker = "TEST" + index;
-            var listing = new ImportableListing(ticker + ".XETRA", ticker, XETRA, EUR);
+            var listing = new ImportableListing(ticker + ".XETRA", ticker, XETRA, EUR, ticker);
 
             assertEquals(ClosingPriceImportService.Result.NO_PRICES, service.importPrices(listing));
         }

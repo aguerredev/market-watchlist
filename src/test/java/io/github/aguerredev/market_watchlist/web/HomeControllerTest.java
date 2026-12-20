@@ -10,6 +10,7 @@ import java.util.Optional;
 import io.github.aguerredev.market_watchlist.quotes.ClosingPrice;
 import io.github.aguerredev.market_watchlist.quotes.PostgresClosingPriceRepository;
 import io.github.aguerredev.market_watchlist.quotes.eodhd.ImportListingCatalog;
+import io.github.aguerredev.market_watchlist.quotes.eodhd.ImportableListing;
 import io.github.aguerredev.market_watchlist.watchlist.SampleWatchlist;
 import io.github.aguerredev.market_watchlist.watchlist.WatchlistEntry;
 import org.junit.jupiter.api.Test;
@@ -38,9 +39,16 @@ class HomeControllerTest {
 
     private final PostgresClosingPriceRepository prices = mock(PostgresClosingPriceRepository.class);
     private final SampleWatchlist storedWatchlist = new SampleWatchlist(List.of());
+    private final ImportListingCatalog catalog = mock(ImportListingCatalog.class);
     private final HomeController controller = new HomeController(
             Optional.of(storedWatchlist), Optional.of(prices),
-            Optional.of(new ImportListingCatalog()));
+            Optional.of(catalog));
+
+    @org.junit.jupiter.api.BeforeEach
+    void setUp() {
+        when(catalog.listings()).thenReturn(List.of(new ImportableListing(
+                SYMBOL, ENTRY.ticker(), ENTRY.exchange(), EUR, "Vanguard S&P 500 UCITS ETF")));
+    }
 
     @Test
     void addsTheListingByTickerAndExchangeAndRedirectsWithItsSymbol() {

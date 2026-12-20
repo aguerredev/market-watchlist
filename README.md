@@ -4,11 +4,11 @@ Market Watchlist is a web app for tracking stocks and ETFs. It shows
 price history, daily changes, and moving averages with explanations of
 what they suggest about recent price action.
 
-## Version 0.1.0
+## Current status
 
-The first release includes a sample watchlist and a local PostgreSQL mode
-for tracking `VUAA.XETRA`, the EUR listing of Vanguard's S&P 500 UCITS ETF
-on Xetra.
+The `v0.1.0` tag marks the first portfolio release. The current app adds
+ETF discovery through EODHD. Search by name, ticker, or ISIN and select the
+listing with the exchange and trading currency you want to follow.
 
 The demo includes two sample ETF quotes, `DEMO` (Xetra, EUR) and `DEMO2`
 (NYSE Arca, USD). Select a saved listing to see its closing date, latest
@@ -51,10 +51,9 @@ Flyway creates the tables and loads the sample closing prices. The
 watchlist is shared by browsers connected to the same database and
 starts empty on a fresh database.
 
-Select **VUAA (Xetra)** under **Available quotes** to add it. The watchlist
-reads imported prices from PostgreSQL, so opening the chart uses no EODHD
-calls and requires no API token. If you have not imported prices yet, the
-listing shows a message that its history is empty.
+Use **Available quotes** to add a stored listing. The watchlist reads imported
+prices from PostgreSQL, so opening the chart uses no EODHD calls and requires
+no API token. Listings without stored prices display an empty history.
 
 | Setting | Local default | Environment variable |
 | --- | --- | --- |
@@ -84,17 +83,18 @@ export EODHD_API_TOKEN
 ./mvnw spring-boot:run -Dspring-boot.run.profiles=postgres,eodhd
 ```
 
-Open [Market Watchlist](http://127.0.0.1:8080/) and select **Import closing
-prices** in the header. On the import page, select **Import closing prices**
-to download up to 365 days of VUAA daily closes ending yesterday UTC.
-Select **Back to watchlist** to return and open the listing.
+Open [Market Watchlist](http://127.0.0.1:8080/) and select **Find ETFs**.
+Enter a ticker, name, or ISIN, then select **Search**. Choose a result
+using its exchange and currency. Adding a result saves its listing details
+and adds it to the watchlist. Then open **Import closing prices**, select
+the saved listing, and import up to 365 days of closes ending yesterday UTC.
 
-Viewing the import page or the watchlist reads PostgreSQL. Submitting the
-import form can make one EODHD request. The importer allows one successful
-import per listing per UTC day, waits one minute between attempts for the
-same listing, and allows up to 20 total attempts per UTC day. These safeguards
-apply to a running instance and reset when it restarts. Requests made
-outside the app count toward the provider's quota for the same token.
+Searching EODHD and importing closes cost one request each and share an
+in-memory budget of 20 attempts per UTC day per running app instance.
+Reloading pages, adding search results, and reusing the latest successful
+search in the same session use no EODHD requests. The importer allows one
+successful import per listing per day and waits one minute between attempts
+for the same listing. EODHD also counts requests made outside the app.
 
 PostgreSQL keeps one close per ticker, exchange, and trading date.
 After stopping Spring Boot, clear the token with `unset EODHD_API_TOKEN`.
@@ -138,6 +138,7 @@ flowchart LR
         Session[Session watchlist]
         WatchlistRepository[JDBC watchlist repository]
         PriceRepository[JDBC closing price repository]
+        Search[ETF search controller and client]
         ImportController[Import controller]
         ImportService[Closing price import service]
         Client[EODHD client]
@@ -148,7 +149,11 @@ flowchart LR
     EODHD[EODHD API]
 
     Browser -->|View and edit watchlist| Home
+    Browser -->|Search and add ETFs| Search
     Browser -->|Submit import form| ImportController
+    Search --> Views
+    Search --> EODHD
+    Search --> ImportCatalog
     Home --> Views
     ImportController --> Views
     Views -->|Rendered pages| Browser
@@ -158,6 +163,7 @@ flowchart LR
     Home --> Session
     Home --> WatchlistRepository
     Home -->|Read stored closes| PriceRepository
+    ImportCatalog --> DB
     ImportController --> ImportCatalog
     ImportController --> ImportService
     ImportService -->|Fetch closes| Client
@@ -177,5 +183,5 @@ listing from the watchlist leaves its historical prices available.
 
 ## Roadmap
 
-1. Add more index-tracking ETFs and weekly moving averages.
+1. Add weekly moving averages for ETFs with sufficient history.
 2. Refresh historical prices on a schedule within the provider's daily limit.

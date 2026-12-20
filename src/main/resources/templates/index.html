@@ -16,6 +16,7 @@
     </nav>
 
     <p th:if="${@environment.matchesProfiles('postgres &amp; eodhd')}">
+        <a th:href="@{/etfs/search}" th:text="#{search.title}">Find ETFs</a>
         <a th:href="@{/imports}" th:text="#{import.title}">Import closing prices</a>
     </p>
 </header>

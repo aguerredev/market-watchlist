@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      th:lang="${#locale.toLanguageTag()}">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="#{search.title}">Find ETFs</title>
+</head>
+<body>
+<main>
+    <p><a th:href="@{/}" th:text="#{import.back}">Back to watchlist</a></p>
+    <h1 th:text="#{search.title}">Find ETFs</h1>
+
+    <form method="post" th:action="@{/etfs/search}">
+        <label for="query" th:text="#{search.query}">ETF name, ticker, or ISIN</label>
+        <input id="query" name="query" type="search" maxlength="100" required th:value="${query}">
+        <input type="hidden" name="formToken" th:value="${formToken}">
+        <button type="submit" th:text="#{search.submit}">Search</button>
+    </form>
+
+    <p th:if="${searchStatus != null}" role="status"
+       th:text="${#messages.msg('search.status.' + searchStatus)}"></p>
+
+    <section th:if="${results != null}" aria-labelledby="results-title">
+        <h2 id="results-title" th:text="#{search.results}">Search results</h2>
+        <p th:if="${#lists.isEmpty(results)}" th:text="#{search.empty}">No ETFs found.</p>
+
+        <ul th:unless="${#lists.isEmpty(results)}">
+            <li th:each="listing : ${results}">
+                <strong th:text="${listing.name()}"></strong>
+                <span th:text="|${listing.ticker()} · ${listing.exchange()} · ${listing.currency().getCurrencyCode()}|"></span>
+                <form method="post" th:action="@{/etfs/add}">
+                    <input type="hidden" name="symbol" th:value="${listing.providerSymbol()}">
+                    <input type="hidden" name="formToken" th:value="${formToken}">
+                    <button type="submit" th:text="#{search.add(${listing.providerSymbol()})}">Add to watchlist</button>
+                </form>
+            </li>
+        </ul>
+    </section>
+</main>
+</body>
+</html>
