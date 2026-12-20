@@ -73,7 +73,7 @@ public class HomeController {
 
     private final Optional<WatchlistStore> postgresWatchlist;
     private final Optional<PostgresClosingPriceRepository> postgresClosingPrices;
-    private final List<Listing> listings;
+    private final Optional<ImportListingCatalog> importCatalog;
 
     public HomeController(
             Optional<WatchlistStore> postgresWatchlist,
@@ -81,12 +81,16 @@ public class HomeController {
             Optional<ImportListingCatalog> importCatalog) {
         this.postgresWatchlist = postgresWatchlist;
         this.postgresClosingPrices = postgresClosingPrices;
-        this.listings = Stream.concat(
+        this.importCatalog = importCatalog;
+    }
+
+    private List<Listing> listings() {
+        return Stream.concat(
                         SAMPLE_LISTINGS.stream(),
                         importCatalog.stream()
                                 .flatMap(catalog -> catalog.listings().stream())
                                 .map(listing -> new Listing(
-                                        listing.providerSymbol(), listing.ticker(), listing.ticker(),
+                                        listing.providerSymbol(), listing.name(), listing.ticker(),
                                         listing.exchange(), listing.currency(), List.of())))
                 .toList();
     }
@@ -103,10 +107,11 @@ public class HomeController {
             Model model,
             Locale locale) {
         var entries = postgresWatchlist.orElse(sessionWatchlist).entries();
-        var watchedQuotes = listings.stream()
+        var availableListings = listings();
+        var watchedQuotes = availableListings.stream()
                 .filter(listing -> entries.contains(listing.entry()))
                 .toList();
-        var availableQuotes = listings.stream()
+        var availableQuotes = availableListings.stream()
                 .filter(listing -> !entries.contains(listing.entry()))
                 .toList();
 
@@ -167,7 +172,7 @@ public class HomeController {
     }
 
     private Optional<Listing> findListing(String symbol) {
-        return listings.stream()
+        return listings().stream()
                 .filter(listing -> listing.symbol().equals(symbol))
                 .findFirst();
     }

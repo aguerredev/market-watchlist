@@ -12,58 +12,38 @@ import java.util.Optional;
 
 import io.github.aguerredev.market_watchlist.quotes.ClosingPrice;
 import io.github.aguerredev.market_watchlist.quotes.PostgresClosingPriceRepository;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Profile;
 import org.springframework.dao.DataAccessException;
-import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.stereotype.Service;
-import org.springframework.web.client.RestClient;
 
 @Service
 @Profile("postgres & eodhd")
 public class ClosingPriceImportService {
 
     private static final int HISTORICAL_DAYS = 365;
-    private static final int DAILY_ATTEMPT_LIMIT = 20;
     private static final Duration RETRY_DELAY = Duration.ofMinutes(1);
-    private static final Duration CONNECTION_TIMEOUT = Duration.ofSeconds(5);
-    private static final Duration READ_TIMEOUT = Duration.ofSeconds(15);
 
     private final EodhdClosingPriceClient client;
     private final PostgresClosingPriceRepository repository;
     private final Clock clock;
+    private final EodhdRequestBudget budget;
     private final Map<String, Instant> lastAttempts = new HashMap<>();
     private final Map<String, Instant> successfulImports = new HashMap<>();
 
-    private LocalDate attemptDay;
-    private int dailyAttempts;
-
-    @Autowired
     public ClosingPriceImportService(
-            PostgresClosingPriceRepository repository,
-            @Value("${EODHD_API_TOKEN}") String apiToken) {
-        this(createClient(apiToken), repository, Clock.systemUTC());
-    }
-
-    ClosingPriceImportService(
             EodhdClosingPriceClient client,
             PostgresClosingPriceRepository repository,
-            Clock clock) {
+            Clock clock, EodhdRequestBudget budget) {
         this.client = client;
         this.repository = repository;
         this.clock = clock;
+        this.budget = budget;
     }
 
     public synchronized Result importPrices(ImportableListing listing) {
         var now = clock.instant();
         var today = LocalDate.ofInstant(now, ZoneOffset.UTC);
         var symbol = listing.providerSymbol();
-
-        if (!today.equals(attemptDay)) {
-            attemptDay = today;
-            dailyAttempts = 0;
-        }
 
         var lastSuccessfulImport = successfulImports.get(symbol);
         if (lastSuccessfulImport != null
@@ -76,12 +56,11 @@ public class ClosingPriceImportService {
             return Result.RETRY_LATER;
         }
 
-        if (dailyAttempts >= DAILY_ATTEMPT_LIMIT) {
+        if (!budget.tryAcquire(today)) {
             return Result.DAILY_LIMIT_REACHED;
         }
 
         lastAttempts.put(symbol, now);
-        dailyAttempts++;
 
         var endDate = today.minusDays(1);
         var startDate = endDate.minusDays(HISTORICAL_DAYS - 1);
@@ -113,19 +92,6 @@ public class ClosingPriceImportService {
 
     public synchronized Optional<Instant> lastSuccessfulImport(ImportableListing listing) {
         return Optional.ofNullable(successfulImports.get(listing.providerSymbol()));
-    }
-
-    private static EodhdClosingPriceClient createClient(String apiToken) {
-        if (apiToken.isBlank()) {
-            throw new IllegalArgumentException("EODHD_API_TOKEN must contain an API token");
-        }
-
-        var requestFactory = new SimpleClientHttpRequestFactory();
-        requestFactory.setConnectTimeout(CONNECTION_TIMEOUT);
-        requestFactory.setReadTimeout(READ_TIMEOUT);
-
-        return new EodhdClosingPriceClient(
-                RestClient.builder().requestFactory(requestFactory), apiToken);
     }
 
     public enum Result {
