@@ -5,12 +5,10 @@ import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
 import java.time.format.FormatStyle;
 import java.util.Locale;
-import java.util.UUID;
 
 import io.github.aguerredev.market_watchlist.quotes.eodhd.ClosingPriceImportService;
 import io.github.aguerredev.market_watchlist.quotes.eodhd.ImportListingCatalog;
 import io.github.aguerredev.market_watchlist.quotes.eodhd.ImportableListing;
-import jakarta.servlet.http.HttpSession;
 import org.springframework.context.annotation.Profile;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Controller;
@@ -29,8 +27,7 @@ public class ClosingPriceImportController {
     private static final String IMPORT_PATH = "/imports";
     private static final String IMPORT_VIEW = "closing-price-import";
     private static final String SYMBOL_PARAMETER = "symbol";
-    private static final String FORM_TOKEN_PARAMETER = "formToken";
-    private static final String FORM_TOKEN_ATTRIBUTE = "closingPriceImportFormToken";
+    private static final String RETURN_TO_WATCHLIST = "returnToWatchlist";
 
     private final ImportListingCatalog catalog;
     private final ClosingPriceImportService service;
@@ -44,20 +41,12 @@ public class ClosingPriceImportController {
     @GetMapping(IMPORT_PATH)
     public String showImportPage(
             @RequestParam(name = SYMBOL_PARAMETER, required = false) String symbol,
-            HttpSession session,
             Model model,
             Locale locale) {
         var listings = catalog.listings();
         var selectedListing = symbol == null ? listings.getFirst() : requireListing(symbol);
 
-        var formToken = session.getAttribute(FORM_TOKEN_ATTRIBUTE);
-        if (formToken == null) {
-            formToken = UUID.randomUUID().toString();
-            session.setAttribute(FORM_TOKEN_ATTRIBUTE, formToken);
-        }
-
         var prices = service.savedPrices(selectedListing);
-        model.addAttribute("formToken", formToken);
         model.addAttribute("listings", listings);
         model.addAttribute("selectedListing", selectedListing);
         model.addAttribute("savedPriceCount", prices.size());
@@ -90,8 +79,9 @@ public class ClosingPriceImportController {
     @PostMapping(IMPORT_PATH)
     public String importPrices(
             @RequestParam(SYMBOL_PARAMETER) String symbol,
-            @RequestParam(FORM_TOKEN_PARAMETER) String formToken,
-            @SessionAttribute(name = FORM_TOKEN_ATTRIBUTE, required = false) String sessionToken,
+            @RequestParam(ClosingPriceImportForm.FORM_TOKEN) String formToken,
+            @RequestParam(name = RETURN_TO_WATCHLIST, defaultValue = "false") boolean returnToWatchlist,
+            @SessionAttribute(name = ClosingPriceImportForm.SESSION_TOKEN, required = false) String sessionToken,
             RedirectAttributes redirectAttributes) {
         if (!formToken.equals(sessionToken)) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN);
@@ -103,7 +93,7 @@ public class ClosingPriceImportController {
         redirectAttributes.addFlashAttribute(
                 "importStatus", result.name().toLowerCase(Locale.ROOT));
 
-        return "redirect:" + IMPORT_PATH;
+        return returnToWatchlist ? "redirect:/" : "redirect:" + IMPORT_PATH;
     }
 
     private ImportableListing requireListing(String providerSymbol) {

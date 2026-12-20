@@ -94,8 +94,13 @@ export EODHD_API_TOKEN
 Open [Market Watchlist](http://127.0.0.1:8080/) and select **Find ETFs**.
 Enter a ticker, name, or ISIN, then select **Search**. Choose a result
 using its exchange and currency. Adding a result saves its listing details
-and adds it to the watchlist. Then open **Import closing prices**, select
-the saved listing, and import up to 365 days of closes ending yesterday UTC.
+and adds it to the watchlist. Open the listing and select **Import closing
+prices** to request up to 365 days of closes ending yesterday UTC. Once you
+have history, **Refresh closing prices** requests only the range from the
+last saved date through yesterday UTC, within the same 365-day window.
+The refresh includes the last saved close so PostgreSQL can apply any
+correction without creating a duplicate. The separate import page also
+offers both actions.
 
 Searching EODHD and importing closes cost one request each and share an
 in-memory budget of 20 attempts per UTC day per running app instance.

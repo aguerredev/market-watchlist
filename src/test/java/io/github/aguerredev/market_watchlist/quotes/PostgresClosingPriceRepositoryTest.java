@@ -3,6 +3,7 @@ package io.github.aguerredev.market_watchlist.quotes;
 import java.time.LocalDate;
 import java.util.Currency;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 import org.junit.jupiter.api.Test;
@@ -56,5 +57,7 @@ class PostgresClosingPriceRepositoryTest {
                 .toList();
 
         assertEquals(List.of(EARLIER_DATE, LATER_DATE), dates);
+        assertEquals(Optional.of(LATER_DATE), repository.latestDate(ticker, XETRA, EUR));
+        assertEquals(Optional.empty(), repository.latestDate(ticker, NYSE_ARCA, USD));
     }
 }

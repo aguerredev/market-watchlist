@@ -59,6 +59,20 @@
         <h2 th:text="${assetName}"></h2>
         <p th:if="${sampleData}" th:text="#{home.sample-data}">Sample data</p>
 
+        <div th:if="${formToken != null and !sampleData}">
+            <p th:if="${importStatus != null}" role="status"
+               th:text="${#messages.msg('import.status.' + importStatus)}"></p>
+            <form method="post" th:action="@{/imports}">
+                <input type="hidden" name="symbol" th:value="${selectedSymbol}">
+                <input type="hidden" name="formToken" th:value="${formToken}">
+                <input type="hidden" name="returnToWatchlist" value="true">
+                <button type="submit"
+                        th:text="${latestClose == null} ? #{import.button} : #{import.refresh-button}">
+                    Refresh closing prices
+                </button>
+            </form>
+        </div>
+
         <dl>
             <dt>Ticker</dt>
             <dd th:text="${ticker}"></dd>
