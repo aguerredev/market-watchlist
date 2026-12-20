@@ -22,6 +22,14 @@ falling average gives a bearish reading. Opposing directions give a mixed
 reading. A flat average or a close that matches the average gives a neutral
 reading at the displayed price precision.
 
+Imported listings also show 10-week and 40-week simple moving averages. Each
+uses the last stored close in each of the most recent consecutive completed
+weeks. Calendar weeks start on Monday in UTC. The current week is excluded,
+and a missing week breaks the series. The page shows the latest weekly close
+used, the percentage distance of the latest daily close from each average,
+and a trend reading once a previous weekly average is available. The average
+requires 10 or 40 weekly closes, and the trend requires 11 or 41.
+
 Use the language links to switch between English and Spanish. The browser
 remembers the selected language and keeps the selected listing open.
 
@@ -183,5 +191,4 @@ listing from the watchlist leaves its historical prices available.
 
 ## Roadmap
 
-1. Add weekly moving averages for ETFs with sufficient history.
-2. Refresh historical prices on a schedule within the provider's daily limit.
+1. Refresh historical prices on a schedule within the provider's daily limit.

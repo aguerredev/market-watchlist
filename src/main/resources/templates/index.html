@@ -110,6 +110,25 @@
             <p th:text="#{home.moving-average-description(${movingAveragePeriod})}"></p>
         </div>
 
+        <section th:if="${weeklyAverages != null}" aria-labelledby="weekly-averages-title">
+            <h3 id="weekly-averages-title" th:text="#{home.weekly-averages}">Weekly moving averages</h3>
+            <p th:text="#{home.weekly-description}"></p>
+            <p th:if="${weeklyThrough != null}" th:text="#{home.weekly-through(${weeklyThrough})}"></p>
+
+            <div th:each="weekly : ${weeklyAverages}">
+                <h4 th:text="#{home.weekly-period(${weekly.period()})}"></h4>
+                <p th:if="${weekly.average() == null}"
+                   th:text="#{home.weekly-insufficient(${weekly.availableWeeks()}, ${weekly.period()})}"></p>
+
+                <div th:if="${weekly.average() != null}">
+                    <p th:text="#{home.weekly-value(${weekly.average()}, ${weekly.distance()})}"></p>
+                    <p th:if="${weekly.trendKey() != null}"
+                       th:text="${#messages.msg(weekly.trendKey())}"></p>
+                    <p th:if="${weekly.trendKey() == null}" th:text="#{home.weekly-trend-pending}"></p>
+                </div>
+            </div>
+        </section>
+
         <section th:if="${latestClose != null}" aria-labelledby="price-history-title">
             <h3 id="price-history-title" th:text="#{home.price-history}">Price history</h3>
 

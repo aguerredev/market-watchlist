@@ -4,6 +4,7 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.text.NumberFormat;
 import java.time.LocalDate;
+import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
 import java.time.format.FormatStyle;
 import java.util.Currency;
@@ -17,6 +18,7 @@ import io.github.aguerredev.market_watchlist.quotes.DailyChange;
 import io.github.aguerredev.market_watchlist.quotes.MovingAverage;
 import io.github.aguerredev.market_watchlist.quotes.MovingAverageTrend;
 import io.github.aguerredev.market_watchlist.quotes.PostgresClosingPriceRepository;
+import io.github.aguerredev.market_watchlist.quotes.WeeklyMovingAverages;
 import io.github.aguerredev.market_watchlist.quotes.eodhd.ImportListingCatalog;
 import io.github.aguerredev.market_watchlist.watchlist.SampleWatchlist;
 import io.github.aguerredev.market_watchlist.watchlist.WatchlistEntry;
@@ -132,7 +134,8 @@ public class HomeController {
         model.addAttribute("ticker", selected.ticker());
         model.addAttribute("exchange", selected.exchange());
         model.addAttribute("currency", selected.currency().getCurrencyCode());
-        model.addAttribute("sampleData", !selected.sampleHistory().isEmpty());
+        var sampleData = !selected.sampleHistory().isEmpty();
+        model.addAttribute("sampleData", sampleData);
 
         var history = postgresClosingPrices
                 .map(repository -> repository.findAll(
@@ -140,7 +143,7 @@ public class HomeController {
                 .orElseGet(selected::sampleHistory);
 
         if (!history.isEmpty()) {
-            addHistory(model, history, selected.currency(), locale);
+            addHistory(model, history, selected.currency(), locale, sampleData);
         }
 
         return HOME_VIEW;
@@ -178,7 +181,8 @@ public class HomeController {
     }
 
     private void addHistory(
-            Model model, List<ClosingPrice> history, Currency currency, Locale locale) {
+            Model model, List<ClosingPrice> history, Currency currency, Locale locale,
+            boolean sampleData) {
         var prices = history.stream().map(ClosingPrice::price).toList();
         var latest = history.getLast();
         var priceDigits = currency.getDefaultFractionDigits();
@@ -199,19 +203,55 @@ public class HomeController {
                 .toList());
         model.addAttribute("chartPrices", prices);
 
+        var percentFormat = NumberFormat.getPercentInstance(locale);
+        percentFormat.setMinimumFractionDigits(PERCENT_FRACTION_DIGITS);
+        percentFormat.setMaximumFractionDigits(PERCENT_FRACTION_DIGITS);
+
         if (prices.size() >= DAILY_CHANGE_MINIMUM_CLOSES) {
             var previousClose = prices.get(prices.size() - DAILY_CHANGE_MINIMUM_CLOSES);
             var change = DailyChange.calculate(previousClose, latest.price());
-            var percentFormat = NumberFormat.getPercentInstance(locale);
-            percentFormat.setMinimumFractionDigits(PERCENT_FRACTION_DIGITS);
-            percentFormat.setMaximumFractionDigits(PERCENT_FRACTION_DIGITS);
-            var prefix = change.signum() > 0 ? "+" : "";
-            model.addAttribute("dailyChange", prefix + percentFormat.format(change));
+            model.addAttribute("dailyChange", formatSignedPercent(change, percentFormat));
         }
 
         if (prices.size() >= MOVING_AVERAGE_PERIOD) {
             addMovingAverage(model, prices, displayedClose, priceFormat, priceDigits);
         }
+
+        if (!sampleData) {
+            var readings = WeeklyMovingAverages.calculate(history, LocalDate.now(ZoneOffset.UTC));
+            readings.getFirst().lastCloseDate().ifPresent(date ->
+                    model.addAttribute("weeklyThrough", dateFormat.format(date)));
+            model.addAttribute("weeklyAverages", readings.stream()
+                    .map(reading -> weeklyView(reading, latest.price(), displayedClose,
+                            priceFormat, percentFormat, priceDigits))
+                    .toList());
+        }
+    }
+
+    private WeeklyAverageView weeklyView(
+            WeeklyMovingAverages.Reading reading, BigDecimal latestClose, BigDecimal displayedClose,
+            NumberFormat priceFormat, NumberFormat percentFormat, int priceDigits) {
+        if (reading.current().isEmpty()) {
+            return new WeeklyAverageView(reading.period(), reading.availableWeeks(), null, null, null);
+        }
+
+        var average = reading.current().orElseThrow();
+        var displayedAverage = average.setScale(priceDigits, PRICE_ROUNDING);
+        var distance = DailyChange.calculate(average, latestClose);
+        var trendKey = reading.previous()
+                .map(previous -> previous.setScale(priceDigits, PRICE_ROUNDING))
+                .map(previous -> MovingAverageTrend.assess(displayedClose, displayedAverage, previous))
+                .map(trend -> "home.weekly-trend-" + trend.name().toLowerCase(Locale.ROOT))
+                .orElse(null);
+
+        return new WeeklyAverageView(reading.period(), reading.availableWeeks(),
+                priceFormat.format(displayedAverage), formatSignedPercent(distance, percentFormat),
+                trendKey);
+    }
+
+    private static String formatSignedPercent(BigDecimal change, NumberFormat format) {
+        var prefix = change.signum() > 0 ? "+" : "";
+        return prefix + format.format(change);
     }
 
     private void addMovingAverage(
@@ -238,6 +278,10 @@ public class HomeController {
                 case NEUTRAL -> "home.moving-average-trend-neutral";
             });
         }
+    }
+
+    public record WeeklyAverageView(
+            int period, int availableWeeks, String average, String distance, String trendKey) {
     }
 
     public record Listing(
