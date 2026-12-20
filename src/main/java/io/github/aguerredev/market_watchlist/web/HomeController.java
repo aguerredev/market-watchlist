@@ -8,11 +8,14 @@ import java.time.format.DateTimeFormatter;
 import java.util.Currency;
 import java.util.List;
 import java.util.Locale;
+import java.util.Optional;
 
 import io.github.aguerredev.market_watchlist.quotes.DailyChange;
 import io.github.aguerredev.market_watchlist.quotes.MovingAverage;
 import io.github.aguerredev.market_watchlist.quotes.MovingAverageTrend;
 import io.github.aguerredev.market_watchlist.watchlist.SampleWatchlist;
+import io.github.aguerredev.market_watchlist.watchlist.WatchlistEntry;
+import io.github.aguerredev.market_watchlist.watchlist.WatchlistStore;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -23,13 +26,18 @@ import org.springframework.web.bind.annotation.SessionAttributes;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 @Controller
-@SessionAttributes("watchlist")
+@SessionAttributes(HomeController.WATCHLIST_ATTRIBUTE)
 public class HomeController {
 
+    static final String WATCHLIST_ATTRIBUTE = "watchlist";
+
     private static final String DEFAULT_SYMBOL = "DEMO";
+    private static final String SYMBOL_PARAMETER = "symbol";
+    private static final String HOME_REDIRECT = "redirect:/";
+    private static final String HOME_VIEW = "index";
+    private static final String CHART_DATE_PATTERN = "d MMM";
     private static final int MOVING_AVERAGE_PERIOD = 3;
     private static final int PERCENT_FRACTION_DIGITS = 2;
-    private static final String CHART_DATE_PATTERN = "d MMM";
 
     private static final List<SampleQuote> SAMPLE_QUOTES = List.of(
             new SampleQuote(
@@ -54,34 +62,40 @@ public class HomeController {
             )
     );
 
-    @ModelAttribute("watchlist")
+    private final Optional<WatchlistStore> postgresWatchlist;
+
+    public HomeController(Optional<WatchlistStore> postgresWatchlist) {
+        this.postgresWatchlist = postgresWatchlist;
+    }
+
+    @ModelAttribute(WATCHLIST_ATTRIBUTE)
     public SampleWatchlist createWatchlist() {
-        var initialSymbols = SAMPLE_QUOTES.stream()
-                .map(SampleQuote::getTicker)
+        var initialEntries = SAMPLE_QUOTES.stream()
+                .map(SampleQuote::entry)
                 .toList();
 
-        return new SampleWatchlist(initialSymbols);
+        return new SampleWatchlist(initialEntries);
     }
 
     @GetMapping("/")
     public String home(
-            @RequestParam(name = "symbol", defaultValue = DEFAULT_SYMBOL) String symbol,
-            @ModelAttribute(value = "watchlist", binding = false) SampleWatchlist watchlist,
+            @RequestParam(name = SYMBOL_PARAMETER, defaultValue = DEFAULT_SYMBOL) String symbol,
+            @ModelAttribute(value = WATCHLIST_ATTRIBUTE, binding = false) SampleWatchlist sessionWatchlist,
             Model model,
             Locale locale) {
-        var watchedSymbols = watchlist.symbols();
+        var entries = postgresWatchlist.orElse(sessionWatchlist).entries();
         var watchedQuotes = SAMPLE_QUOTES.stream()
-                .filter(quote -> watchedSymbols.contains(quote.getTicker()))
+                .filter(quote -> entries.contains(quote.entry()))
                 .toList();
         var availableQuotes = SAMPLE_QUOTES.stream()
-                .filter(quote -> !watchedSymbols.contains(quote.getTicker()))
+                .filter(quote -> !entries.contains(quote.entry()))
                 .toList();
 
         model.addAttribute("watchedQuotes", watchedQuotes);
         model.addAttribute("availableQuotes", availableQuotes);
 
         if (watchedQuotes.isEmpty()) {
-            return "index";
+            return HOME_VIEW;
         }
 
         var selectedQuote = watchedQuotes.stream()
@@ -142,31 +156,39 @@ public class HomeController {
         model.addAttribute("chartLabels", chartLabels);
         model.addAttribute("chartPrices", chartPrices);
 
-        return "index";
+        return HOME_VIEW;
     }
 
     @PostMapping("/watchlist/add")
     public String addQuote(
-            @RequestParam("symbol") String symbol,
-            @ModelAttribute(value = "watchlist", binding = false) SampleWatchlist watchlist,
+            @RequestParam(SYMBOL_PARAMETER) String symbol,
+            @ModelAttribute(value = WATCHLIST_ATTRIBUTE, binding = false) SampleWatchlist sessionWatchlist,
             RedirectAttributes redirectAttributes) {
-        var isKnownSymbol = SAMPLE_QUOTES.stream()
-                .anyMatch(quote -> quote.getTicker().equals(symbol));
+        var watchlist = postgresWatchlist.orElse(sessionWatchlist);
 
-        if (isKnownSymbol) {
-            watchlist.add(symbol);
-            redirectAttributes.addAttribute("symbol", symbol);
-        }
+        findEntry(symbol).ifPresent(entry -> {
+            watchlist.add(entry);
+            redirectAttributes.addAttribute(SYMBOL_PARAMETER, entry.ticker());
+        });
 
-        return "redirect:/";
+        return HOME_REDIRECT;
     }
 
     @PostMapping("/watchlist/remove")
     public String removeQuote(
-            @RequestParam("symbol") String symbol,
-            @ModelAttribute(value = "watchlist", binding = false) SampleWatchlist watchlist) {
-        watchlist.remove(symbol);
-        return "redirect:/";
+            @RequestParam(SYMBOL_PARAMETER) String symbol,
+            @ModelAttribute(value = WATCHLIST_ATTRIBUTE, binding = false) SampleWatchlist sessionWatchlist) {
+        var watchlist = postgresWatchlist.orElse(sessionWatchlist);
+        findEntry(symbol).ifPresent(watchlist::remove);
+
+        return HOME_REDIRECT;
+    }
+
+    private Optional<WatchlistEntry> findEntry(String symbol) {
+        return SAMPLE_QUOTES.stream()
+                .filter(quote -> quote.getTicker().equals(symbol))
+                .map(SampleQuote::entry)
+                .findFirst();
     }
 
     private record ClosingPrice(LocalDate date, BigDecimal price) {
@@ -182,6 +204,10 @@ public class HomeController {
 
         public String getExchange() {
             return exchange;
+        }
+
+        WatchlistEntry entry() {
+            return new WatchlistEntry(ticker, exchange);
         }
     }
 }
