@@ -1,24 +1,23 @@
 # Market Watchlist
 
-Market Watchlist is a web app for tracking stocks and ETFs. It shows sample
-price history, daily changes, and a moving average with an explanation of
-what the indicator suggests about recent price action.
+Market Watchlist is a web app for tracking stocks and ETFs. It shows
+price history, daily changes, and moving averages with explanations of
+what they suggest about recent price action.
 
 ## Current status
 
-The sample catalog contains two ETF quotes, `DEMO` (Xetra, EUR) and `DEMO2`
+The watchlist includes two sample ETF quotes, `DEMO` (Xetra, EUR) and `DEMO2`
 (NYSE Arca, USD). Add or remove them from the watchlist. Select a saved
 quote to see its latest close, daily change, moving average, and chart.
-The chart and indicators use the same closing price series.
 
 The 3-session simple moving average uses the last three closing prices.
-A close above a rising average gives a bullish reading. A close below a
-falling average gives a bearish reading. Opposing directions give a mixed
-reading. A flat average or a close that matches the average gives a neutral
-reading. The comparisons use the displayed price precision.
+A close above a rising average gives a bullish reading. A close below
+a falling average gives a bearish reading. Opposing directions give a
+mixed reading. A flat average or a close that matches the average gives
+a neutral reading at the displayed price precision.
 
-Use the language links to switch between English and Spanish. The browser
-remembers the language choice and keeps the selected quote open.
+Use the language links on the home page to switch between English and
+Spanish. The browser remembers the selected language.
 
 ## Run locally
 
@@ -29,10 +28,9 @@ Requires JDK 21. From the repository root, run:
 ```
 
 Open [localhost:8080](http://localhost:8080/). The default `demo` profile
-starts with both sample listings, serves sample closing prices from memory,
-and stores watchlist changes in the HTTP session. It runs without a database
-or market data API key. The chart loads Chart.js from jsDelivr and requires
-an internet connection in the browser.
+starts with both sample listings, serves prices from memory, and stores
+watchlist changes in the HTTP session. The demo runs without a database
+or an API token. The chart loads Chart.js from jsDelivr in the browser.
 
 ## Run with PostgreSQL
 
@@ -43,11 +41,9 @@ docker compose up -d --wait
 ./mvnw spring-boot:run -Dspring-boot.run.profiles=postgres
 ```
 
-Flyway creates the tables and loads five sample closing prices for each
-listing. The app reads prices and watchlist entries from PostgreSQL.
-The watchlist is shared by browsers connected to the same database and
-starts empty on a fresh database. Add a listing from the sample catalog
-to see its history.
+Flyway creates the tables and loads the sample closing prices. The
+watchlist is shared by browsers connected to the same database and
+starts empty on a fresh database.
 
 | Setting | Local default | Environment variable |
 | --- | --- | --- |
@@ -55,18 +51,52 @@ to see its history.
 | User | `market_watchlist` | `MARKET_WATCHLIST_DB_USER` |
 | Password | `market_watchlist_dev` | `MARKET_WATCHLIST_DB_PASSWORD` |
 
-To inspect the stored price history:
-
-```bash
-docker compose exec -T postgres psql -U market_watchlist -d market_watchlist -c "SELECT ticker, exchange, trading_date, currency, closing_price FROM daily_closing_prices ORDER BY ticker, exchange, trading_date;"
-```
-
 Run `docker compose down` to stop and remove the database container.
 The `postgres_data` volume preserves the database for the next start.
 
+## Import real closing prices
+
+Create an [EODHD account](https://eodhd.com/register) and copy the API token
+from its dashboard. Start PostgreSQL:
+
+```bash
+docker compose up -d --wait
+```
+
+In Git Bash, read the token into the current shell and start Spring Boot
+with both profiles:
+
+```bash
+read -rsp 'EODHD API token: ' EODHD_API_TOKEN
+printf '\n'
+export EODHD_API_TOKEN
+./mvnw spring-boot:run -Dspring-boot.run.profiles=postgres,eodhd
+```
+
+Open [Market Watchlist](http://127.0.0.1:8080/) and select **Import closing
+prices** in the header. This link is available when both `postgres` and
+`eodhd` are active. The initial import catalog contains `VUAA.XETRA`, the
+EUR listing of Vanguard's S&P 500 UCITS ETF on Xetra.
+
+On the import page, select **Import closing prices** to download up to
+365 days of daily closes ending yesterday UTC. The page shows the number
+of stored closes and the latest saved close. Select **Back to watchlist**
+to return to the home page.
+
+Opening or refreshing the import page reads PostgreSQL. Submitting the
+form can make one EODHD request. The importer allows one successful
+import per listing per UTC day, waits one minute between attempts for
+the same listing, and allows up to 20 total attempts per UTC day. These
+safeguards apply to a running application instance and reset when it
+restarts. Requests made outside the app count toward the provider's
+quota for the same token.
+
+PostgreSQL keeps one close per ticker, exchange, and trading date.
+After stopping Spring Boot, clear the token with `unset EODHD_API_TOKEN`.
+
 ## Tests
 
-Run the default build and tests without PostgreSQL:
+Run the build and tests without PostgreSQL or an EODHD token:
 
 ```bash
 ./mvnw verify
@@ -79,8 +109,9 @@ docker compose up -d --wait
 ./mvnw -Dwatchlist.postgres.test=true '-Dtest=PostgresWatchlistStoreTest,PostgresClosingPriceRepositoryTest' test
 ```
 
-The integration tests cover watchlist changes and price queries. They
-roll back their test data after each run.
+The EODHD client tests simulate HTTP responses. The import service tests
+cover repeat submissions, independent listings, retries, and the shared
+daily limit.
 
 ## Architecture
 
@@ -93,33 +124,45 @@ flowchart LR
     Browser[Browser and Chart.js]
 
     subgraph App[Spring Boot application]
-        Web[Spring MVC controller]
-        Views[Thymeleaf template]
+        Home[Watchlist controller]
+        Views[Thymeleaf templates]
         Catalog[Sample quote catalog]
         Indicators[Indicator calculations]
         Session[Session watchlist]
         WatchlistRepository[JDBC watchlist repository]
         PriceRepository[JDBC closing price repository]
+        ImportController[Import controller]
+        ImportCatalog[Import listing catalog]
+        ImportService[Closing price import service]
+        Client[EODHD client]
         Migrations[Flyway migrations and sample data]
     end
 
     DB[(PostgreSQL)]
+    EODHD[EODHD API]
 
-    Browser -->|HTTP request| Web
-    Web -->|Page data| Views
-    Views -->|HTML and chart data| Browser
-    Web -->|Listing details and demo prices| Catalog
-    Web -->|Pass prices for calculation| Indicators
-    Web -->|Demo profile| Session
-    Web -->|Postgres profile| WatchlistRepository
-    Web -->|Postgres profile| PriceRepository
-    WatchlistRepository -->|Read and write watchlist entries| DB
-    PriceRepository -->|Read closing prices| DB
-    Migrations -->|Apply schema changes and load sample prices| DB
+    Browser -->|Read watchlist| Home
+    Browser -->|Open import page or submit form| ImportController
+    Home --> Views
+    ImportController --> Views
+    Views -->|Rendered pages| Browser
+    Home --> Catalog
+    Home --> Indicators
+    Home --> Session
+    Home --> WatchlistRepository
+    Home --> PriceRepository
+    ImportController -->|Resolve selected listing| ImportCatalog
+    ImportController --> ImportService
+    ImportService -->|Fetch closing prices| Client
+    ImportService -->|Read and save closing prices| PriceRepository
+    Client --> EODHD
+    WatchlistRepository --> DB
+    PriceRepository --> DB
+    Migrations --> DB
 ```
 
-Schema migrations live in `src/main/resources/db/migration/`. The `postgres`
-profile also loads sample data from `src/main/resources/db/demo/`.
+Schema migrations live in `src/main/resources/db/migration/`.
+The `postgres` profile also loads sample data from `src/main/resources/db/demo/`.
 Repositories load their queries from `src/main/resources/sql/` at startup.
 
 Closing prices are stored independently of watchlist membership. Removing a
@@ -127,4 +170,6 @@ listing from the watchlist leaves its historical prices available.
 
 ## Roadmap
 
-1. Connect a market data provider while keeping the sample demo available.
+1. Show imported VUAA data in the watchlist and price chart.
+2. Add more index-tracking ETFs and weekly moving averages.
+3. Refresh historical prices on a schedule within the provider's daily limit.
