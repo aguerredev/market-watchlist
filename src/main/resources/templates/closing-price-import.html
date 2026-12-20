@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      th:lang="${#locale.toLanguageTag()}">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="#{import.title}">Import closing prices</title>
+</head>
+<body>
+<main>
+    <p><a th:href="@{/}" th:text="#{import.back}">Back to watchlist</a></p>
+    <h1 th:text="#{import.title}">Import closing prices</h1>
+
+    <form method="get" th:action="@{/imports}" th:if="${listings.size() > 1}">
+        <label for="listing" th:text="#{import.listing}">Listing</label>
+        <select id="listing" name="symbol">
+            <option th:each="listing : ${listings}"
+                    th:value="${listing.providerSymbol()}"
+                    th:selected="${listing == selectedListing}"
+                    th:text="${listing.providerSymbol()}"></option>
+        </select>
+        <button type="submit" th:text="#{import.view}">View listing</button>
+    </form>
+
+    <p th:text="|${selectedListing.ticker()} · ${selectedListing.exchange()} · ${selectedListing.currency().getCurrencyCode()}|"></p>
+
+    <p th:if="${importStatus != null}" role="status"
+       th:text="${#messages.msg('import.status.' + importStatus)}"></p>
+
+    <p th:text="#{import.saved-count(${savedPriceCount})}"></p>
+
+    <dl th:if="${latestClose != null}">
+        <dt th:text="#{home.latest-close}">Latest close</dt>
+        <dd th:text="${latestClose}"></dd>
+        <dt th:text="#{import.latest-date}">Closing date</dt>
+        <dd th:text="${latestDate}"></dd>
+    </dl>
+
+    <p th:if="${lastImport != null}"
+       th:text="#{import.last-run(${lastImport})}"></p>
+
+    <form id="import-form" method="post" th:action="@{/imports}">
+        <input type="hidden" name="symbol" th:value="${selectedListing.providerSymbol()}">
+        <input type="hidden" name="formToken" th:value="${formToken}">
+        <button type="submit" th:text="#{import.button}">Import closing prices</button>
+    </form>
+</main>
+
+<script>
+    const importForm = document.getElementById('import-form');
+    const importButton = importForm.querySelector('button');
+
+    importForm.addEventListener('submit', () => {
+        importButton.disabled = true;
+    });
+
+    window.addEventListener('pageshow', () => {
+        importButton.disabled = false;
+    });
+</script>
+</body>
+</html>
