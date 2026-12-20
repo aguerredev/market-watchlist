@@ -8,7 +8,7 @@ import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
 
 @Component
-@Profile("postgres & eodhd")
+@Profile("postgres")
 public class ImportListingCatalog {
 
     private static final List<ImportableListing> LISTINGS = List.of(
