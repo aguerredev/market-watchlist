@@ -8,7 +8,7 @@
 </head>
 <body>
 <main>
-    <p><a th:href="@{/}" th:text="#{import.back}">Back to watchlist</a></p>
+    <p><a th:href="@{/(symbol=${selectedListing.providerSymbol()})}" th:text="#{import.back}">Back to watchlist</a></p>
     <h1 th:text="#{import.title}">Import closing prices</h1>
 
     <form method="get" th:action="@{/imports}" th:if="${listings.size() > 1}">
@@ -42,7 +42,10 @@
     <form id="import-form" method="post" th:action="@{/imports}">
         <input type="hidden" name="symbol" th:value="${selectedListing.providerSymbol()}">
         <input type="hidden" name="formToken" th:value="${formToken}">
-        <button type="submit" th:text="#{import.button}">Import closing prices</button>
+        <button type="submit"
+                th:text="${savedPriceCount == 0} ? #{import.button} : #{import.refresh-button}">
+            Import closing prices
+        </button>
     </form>
 </main>
 

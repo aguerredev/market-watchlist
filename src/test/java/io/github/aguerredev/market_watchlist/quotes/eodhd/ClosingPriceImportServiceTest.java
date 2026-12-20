@@ -7,10 +7,12 @@ import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.util.Currency;
 import java.util.List;
+import java.util.Optional;
 
 import io.github.aguerredev.market_watchlist.quotes.ClosingPrice;
 import io.github.aguerredev.market_watchlist.quotes.PostgresClosingPriceRepository;
 import org.junit.jupiter.api.Test;
+import org.springframework.dao.DataAccessResourceFailureException;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -19,6 +21,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
@@ -53,6 +56,7 @@ class ClosingPriceImportServiceTest {
 
         verify(client).fetch(VUAA.providerSymbol(), FROM, TO);
         verify(repository).saveAll(VUAA.ticker(), VUAA.exchange(), VUAA.currency(), PRICES);
+        verify(repository).latestDate(VUAA.ticker(), VUAA.exchange(), VUAA.currency());
         verifyNoMoreInteractions(client, repository);
     }
 
@@ -78,7 +82,7 @@ class ClosingPriceImportServiceTest {
 
         verify(client).fetch(VUAA.providerSymbol(), FROM, TO);
         verifyNoMoreInteractions(client);
-        verifyNoInteractions(repository);
+        verify(repository, never()).saveAll(VUAA.ticker(), VUAA.exchange(), VUAA.currency(), PRICES);
     }
 
     @Test
@@ -90,7 +94,7 @@ class ClosingPriceImportServiceTest {
 
         assertEquals(ClosingPriceImportService.Result.DAILY_LIMIT_REACHED,
                 service.importPrices(VUAA));
-        verifyNoInteractions(client, repository);
+        verifyNoInteractions(client);
     }
 
     @Test
@@ -109,6 +113,44 @@ class ClosingPriceImportServiceTest {
                 service.importPrices(VUAA));
 
         verify(client, times(dailyLimit)).fetch(anyString(), eq(FROM), eq(TO));
-        verifyNoInteractions(repository);
+    }
+
+    @Test
+    void refreshIncludesTheLastStoredClose() {
+        var lastSaved = TO.minusDays(3);
+        when(repository.latestDate(VUAA.ticker(), VUAA.exchange(), VUAA.currency()))
+                .thenReturn(Optional.of(lastSaved));
+        var refreshed = List.of(
+                new ClosingPrice(lastSaved, new BigDecimal("101.25")),
+                new ClosingPrice(TO, new BigDecimal("102.50")));
+        when(client.fetch(VUAA.providerSymbol(), lastSaved, TO)).thenReturn(refreshed);
+
+        assertEquals(ClosingPriceImportService.Result.IMPORTED, service.importPrices(VUAA));
+
+        verify(client).fetch(VUAA.providerSymbol(), lastSaved, TO);
+        verify(repository).saveAll(VUAA.ticker(), VUAA.exchange(), VUAA.currency(), refreshed);
+    }
+
+    @Test
+    void refreshClampsOldHistoryToTheProviderWindow() {
+        when(repository.latestDate(VUAA.ticker(), VUAA.exchange(), VUAA.currency()))
+                .thenReturn(Optional.of(FROM.minusDays(1)));
+        when(client.fetch(VUAA.providerSymbol(), FROM, TO)).thenReturn(PRICES);
+
+        assertEquals(ClosingPriceImportService.Result.IMPORTED, service.importPrices(VUAA));
+
+        verify(client).fetch(VUAA.providerSymbol(), FROM, TO);
+    }
+
+    @Test
+    void aDatabaseReadFailureDoesNotConsumeQuotaOrStartTheCooldown() {
+        when(repository.latestDate(VUAA.ticker(), VUAA.exchange(), VUAA.currency()))
+                .thenThrow(new DataAccessResourceFailureException("Database unavailable"))
+                .thenReturn(Optional.empty());
+        when(client.fetch(VUAA.providerSymbol(), FROM, TO)).thenReturn(PRICES);
+
+        assertEquals(ClosingPriceImportService.Result.STORAGE_ERROR, service.importPrices(VUAA));
+        verifyNoInteractions(client);
+        assertEquals(ClosingPriceImportService.Result.IMPORTED, service.importPrices(VUAA));
     }
 }

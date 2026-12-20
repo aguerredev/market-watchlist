@@ -56,14 +56,19 @@ public class ClosingPriceImportService {
             return Result.RETRY_LATER;
         }
 
+        var endDate = today.minusDays(1);
+        LocalDate startDate;
+        try {
+            startDate = refreshStartDate(listing, endDate);
+        } catch (DataAccessException exception) {
+            return Result.STORAGE_ERROR;
+        }
+
         if (!budget.tryAcquire(today)) {
             return Result.DAILY_LIMIT_REACHED;
         }
 
         lastAttempts.put(symbol, now);
-
-        var endDate = today.minusDays(1);
-        var startDate = endDate.minusDays(HISTORICAL_DAYS - 1);
 
         List<ClosingPrice> prices;
         try {
@@ -84,6 +89,17 @@ public class ClosingPriceImportService {
 
         successfulImports.put(symbol, clock.instant());
         return Result.IMPORTED;
+    }
+
+    private LocalDate refreshStartDate(ImportableListing listing, LocalDate endDate) {
+        var earliestAllowedDate = endDate.minusDays(HISTORICAL_DAYS - 1);
+        var latestStoredDate = repository.latestDate(
+                listing.ticker(), listing.exchange(), listing.currency());
+
+        return latestStoredDate
+                .filter(date -> !date.isBefore(earliestAllowedDate))
+                .map(date -> date.isAfter(endDate) ? endDate : date)
+                .orElse(earliestAllowedDate);
     }
 
     public List<ClosingPrice> savedPrices(ImportableListing listing) {
