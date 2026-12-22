@@ -5,7 +5,10 @@ import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.temporal.TemporalAdjusters;
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.NavigableMap;
 import java.util.Optional;
 import java.util.TreeMap;
@@ -18,17 +21,7 @@ public final class WeeklyMovingAverages {
     }
 
     public static List<Reading> calculate(List<ClosingPrice> dailyHistory, LocalDate today) {
-        var currentWeek = weekStart(today);
-        NavigableMap<LocalDate, ClosingPrice> weeklyCloses = new TreeMap<>();
-
-        for (var close : dailyHistory) {
-            var week = weekStart(close.date());
-            if (week.isBefore(currentWeek)) {
-                weeklyCloses.merge(week, close,
-                        (existing, incoming) -> incoming.date().isAfter(existing.date())
-                                ? incoming : existing);
-            }
-        }
+        var weeklyCloses = completedWeeklyCloses(dailyHistory, today);
 
         var newest = weeklyCloses.lastEntry();
         var recentPrices = new ArrayList<BigDecimal>();
@@ -43,6 +36,71 @@ public final class WeeklyMovingAverages {
         return PERIODS.stream()
                 .map(period -> calculateReading(chronologicalPrices, period, lastCloseDate))
                 .toList();
+    }
+
+    public static Map<Integer, List<BigDecimal>> chartOverlays(
+            List<ClosingPrice> dailyHistory, LocalDate today) {
+        var weeklyCloses = completedWeeklyCloses(dailyHistory, today);
+        Map<Integer, List<BigDecimal>> overlays = new LinkedHashMap<>();
+
+        for (int period : PERIODS) {
+            var averages = averagesByWeek(weeklyCloses, period);
+            if (!averages.isEmpty()) {
+                var values = dailyHistory.stream()
+                        .map(close -> {
+                            var week = weekStart(close.date());
+                            var weeklyClose = weeklyCloses.get(week);
+                            var referenceWeek = weeklyClose != null && close.date().equals(weeklyClose.date())
+                                    ? week : week.minusWeeks(1);
+                            return averages.get(referenceWeek);
+                        })
+                        .toList();
+                overlays.put(period, values);
+            }
+        }
+
+        return overlays;
+    }
+
+    private static Map<LocalDate, BigDecimal> averagesByWeek(
+            NavigableMap<LocalDate, ClosingPrice> weeklyCloses, int period) {
+        Map<LocalDate, BigDecimal> averages = new HashMap<>();
+        var prices = new ArrayList<BigDecimal>(period);
+        LocalDate previousWeek = null;
+
+        for (var entry : weeklyCloses.entrySet()) {
+            var week = entry.getKey();
+            if (previousWeek != null && !week.equals(previousWeek.plusWeeks(1))) {
+                prices.clear();
+            }
+            if (prices.size() == period) {
+                prices.removeFirst();
+            }
+            prices.add(entry.getValue().price());
+            if (prices.size() == period) {
+                averages.put(week, MovingAverage.calculate(prices, period));
+            }
+            previousWeek = week;
+        }
+
+        return averages;
+    }
+
+    private static NavigableMap<LocalDate, ClosingPrice> completedWeeklyCloses(
+            List<ClosingPrice> dailyHistory, LocalDate today) {
+        var currentWeek = weekStart(today);
+        NavigableMap<LocalDate, ClosingPrice> weeklyCloses = new TreeMap<>();
+
+        for (var close : dailyHistory) {
+            var week = weekStart(close.date());
+            if (week.isBefore(currentWeek)) {
+                weeklyCloses.merge(week, close,
+                        (existing, incoming) -> incoming.date().isAfter(existing.date())
+                                ? incoming : existing);
+            }
+        }
+
+        return weeklyCloses;
     }
 
     private static Reading calculateReading(

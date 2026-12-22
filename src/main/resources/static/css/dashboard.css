@@ -428,6 +428,46 @@ h3 {
     color: var(--accent);
 }
 
+.chart-overlays:not([hidden]) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.3rem 0.85rem;
+    margin: 0.8rem 0 0;
+    padding: 0;
+    border: 0;
+}
+
+.chart-overlays legend {
+    float: left;
+    width: 100%;
+    margin-bottom: 0.15rem;
+    padding: 0;
+    color: var(--muted);
+    font-size: 0.8rem;
+    font-weight: 650;
+}
+
+.chart-overlays label {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    min-height: 36px;
+    color: var(--ink);
+    font-size: 0.82rem;
+    cursor: pointer;
+}
+
+.chart-overlays input {
+    width: 1rem;
+    height: 1rem;
+    margin: 0;
+    accent-color: #9c4a0b;
+}
+
+.chart-overlays input[value="40"] {
+    accent-color: #5446a5;
+}
+
 .chart-frame {
     position: relative;
     height: clamp(250px, 35vw, 365px);
