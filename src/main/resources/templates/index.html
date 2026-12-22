@@ -114,7 +114,15 @@
         </header>
 
         <section class="panel chart-panel" th:if="${latestClose != null}" aria-labelledby="price-history-title">
-            <h3 id="price-history-title" th:text="#{home.price-history}">Price history</h3>
+            <div class="chart-heading">
+                <h3 id="price-history-title" th:text="#{home.price-history}">Price history</h3>
+                <div id="chart-ranges" class="chart-ranges" role="group"
+                     th:aria-label="#{home.chart-range-label}" hidden>
+                    <button th:each="range : ${chartRanges}" type="button"
+                            th:attr="data-start=${range.startIndex()}, aria-pressed=${range.selected()}"
+                            th:text="${#messages.msg('home.chart-range-' + range.key())}"></button>
+                </div>
+            </div>
 
             <div id="chart-frame" class="chart-frame" hidden>
                 <canvas id="price-history-chart" role="img"
@@ -189,20 +197,23 @@
         const labels = /*[[${chartLabels}]]*/ [];
         const prices = /*[[${chartPrices}]]*/ [];
         const priceFormat = new Intl.NumberFormat(locale, { style: 'currency', currency });
+        const rangeGroup = document.getElementById('chart-ranges');
+        const rangeButtons = rangeGroup.querySelectorAll('button[data-start]');
+        const initialStart = Number(rangeGroup.querySelector('[aria-pressed="true"]').dataset.start);
 
         document.getElementById('chart-frame').hidden = false;
         canvas.hidden = false;
-        new Chart(canvas, {
+        const chart = new Chart(canvas, {
             type: 'line',
             data: {
-                labels,
+                labels: labels.slice(initialStart),
                 datasets: [{
-                    data: prices,
+                    data: prices.slice(initialStart),
                     borderColor: '#08756e',
                     backgroundColor: 'rgba(8, 117, 110, 0.10)',
                     borderWidth: 2,
                     fill: true,
-                    pointRadius: prices.length === 1 ? 4 : 0,
+                    pointRadius: prices.length - initialStart === 1 ? 4 : 0,
                     pointHoverRadius: 5,
                     pointHitRadius: 8
                 }]
@@ -235,6 +246,27 @@
                 }
             }
         });
+        for (const button of rangeButtons) {
+            button.addEventListener('click', () => {
+                if (button.getAttribute('aria-pressed') === 'true') {
+                    return;
+                }
+
+                const start = Number(button.dataset.start);
+                const dataset = chart.data.datasets[0];
+                chart.data.labels = labels.slice(start);
+                dataset.data = prices.slice(start);
+                dataset.pointRadius = dataset.data.length === 1 ? 4 : 0;
+                chart.setActiveElements([]);
+                chart.tooltip?.setActiveElements([], { x: 0, y: 0 });
+                chart.update();
+
+                for (const range of rangeButtons) {
+                    range.setAttribute('aria-pressed', String(range === button));
+                }
+            });
+        }
+        rangeGroup.hidden = false;
         chartStatus.hidden = true;
     }
 </script>

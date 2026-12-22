@@ -26,10 +26,12 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
 
 import static org.hamcrest.Matchers.containsString;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.model;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @SpringBootTest
@@ -88,10 +90,36 @@ class WatchlistDashboardTest {
     }
 
     @Test
+    void computesInclusiveRangesFromTheLastStoredCloseAndKeepsTheFullSeries() throws Exception {
+        var latest = LocalDate.of(2026, 3, 31);
+        var dates = List.of(
+                latest.minusYears(1).minusDays(1), latest.minusYears(1),
+                latest.minusMonths(3).minusDays(1), latest.minusMonths(3),
+                latest.minusMonths(1).minusDays(1), latest.minusMonths(1), latest);
+        var history = IntStream.range(0, dates.size())
+                .mapToObj(index -> new ClosingPrice(dates.get(index), BigDecimal.valueOf(100L + index)))
+                .toList();
+        when(prices.findAll(LISTING.ticker(), LISTING.exchange(), LISTING.currency())).thenReturn(history);
+
+        var result = mvc.perform(get("/").param("symbol", LISTING.providerSymbol()))
+                .andExpect(status().isOk())
+                .andExpect(model().attribute("chartRanges", List.of(
+                        new HomeController.ChartRangeView("1m", 5, false),
+                        new HomeController.ChartRangeView("3m", 3, false),
+                        new HomeController.ChartRangeView("1y", 1, true))))
+                .andReturn();
+        assertEquals(history.stream().map(ClosingPrice::price).toList(),
+                result.getModelAndView().getModel().get("chartPrices"));
+    }
+
+    @Test
     void rendersTheSameListingAndBothWeeklyPeriodsInSpanish() throws Exception {
         mvc.perform(get("/").param("symbol", LISTING.providerSymbol()).param("lang", "es-ES"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("lang=\"es-ES\"")))
+                .andExpect(content().string(containsString("1 mes")))
+                .andExpect(content().string(containsString("3 meses")))
+                .andExpect(content().string(containsString("1 año")))
                 .andExpect(content().string(containsString("Vanguard S&amp;P 500")))
                 .andExpect(content().string(containsString("Media móvil simple de 10 semanas")))
                 .andExpect(content().string(containsString("Media móvil simple de 40 semanas")));

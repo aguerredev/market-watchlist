@@ -42,6 +42,11 @@ public class HomeController {
     private static final String SYMBOL_PARAMETER = "symbol";
     private static final String HOME_REDIRECT = "redirect:/";
     private static final String HOME_VIEW = "index";
+    private static final List<ChartRange> CHART_RANGES = List.of(
+            new ChartRange("1m", 1),
+            new ChartRange("3m", 3),
+            new ChartRange("1y", 12));
+    private static final String DEFAULT_CHART_RANGE = "1y";
     private static final int DAILY_CHANGE_MINIMUM_CLOSES = 2;
     private static final int MOVING_AVERAGE_PERIOD = 3;
     private static final int TREND_MINIMUM_CLOSES = MOVING_AVERAGE_PERIOD + 1;
@@ -202,6 +207,9 @@ public class HomeController {
                 .map(close -> dateFormat.format(close.date()))
                 .toList());
         model.addAttribute("chartPrices", prices);
+        model.addAttribute("chartRanges", CHART_RANGES.stream()
+                .map(range -> chartRangeView(range, history, latest.date()))
+                .toList());
 
         var percentFormat = NumberFormat.getPercentInstance(locale);
         percentFormat.setMinimumFractionDigits(PERCENT_FRACTION_DIGITS);
@@ -279,6 +287,21 @@ public class HomeController {
                 case NEUTRAL -> "home.moving-average-trend-neutral";
             });
         }
+    }
+
+    private static ChartRangeView chartRangeView(
+            ChartRange range, List<ClosingPrice> history, LocalDate latestDate) {
+        var cutoff = latestDate.minusMonths(range.months());
+        var startIndex = Math.toIntExact(history.stream()
+                .takeWhile(close -> close.date().isBefore(cutoff))
+                .count());
+        return new ChartRangeView(range.key(), startIndex, DEFAULT_CHART_RANGE.equals(range.key()));
+    }
+
+    private record ChartRange(String key, int months) {
+    }
+
+    public record ChartRangeView(String key, int startIndex, boolean selected) {
     }
 
     public record WeeklyAverageView(

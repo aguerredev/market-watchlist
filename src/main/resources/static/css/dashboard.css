@@ -389,6 +389,45 @@ h3 {
     margin-top: 0.65rem;
 }
 
+.chart-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+}
+
+.chart-ranges:not([hidden]) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+    padding: 3px;
+    background: #edf3f4;
+    border-radius: 9px;
+}
+
+.chart-ranges button {
+    min-height: 38px;
+    padding: 0.35rem 0.7rem;
+    border: 1px solid transparent;
+    border-radius: 7px;
+    background: transparent;
+    color: var(--muted);
+    font-size: 0.82rem;
+    font-weight: 650;
+    cursor: pointer;
+}
+
+.chart-ranges button:hover {
+    color: var(--ink);
+}
+
+.chart-ranges button[aria-pressed="true"] {
+    border-color: var(--line);
+    background: var(--surface);
+    color: var(--accent);
+}
+
 .chart-frame {
     position: relative;
     height: clamp(250px, 35vw, 365px);

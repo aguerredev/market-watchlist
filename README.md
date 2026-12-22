@@ -33,7 +33,11 @@ requires 10 or 40 weekly closes, and the trend requires 11 or 41.
 
 The watchlist layout shows the latest close, daily change, and closing date
 above the chart. The chart keeps dates sparse and shows a closing price
-when you hover or tap. Weekly indicators are shown side by side on wider
+when you hover or tap. Select **1 month**, **3 months**, or **1 year** to
+change the visible history. The 1-year range is selected by default. Dates
+are relative to the latest stored close, and range changes use the data
+already on the page. Indicators continue to use their full input history.
+Weekly indicators are shown side by side on wider
 screens and stacked on narrow screens.
 
 Use the language links to switch between English and Spanish. The browser
