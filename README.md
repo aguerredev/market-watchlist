@@ -37,6 +37,11 @@ when you hover or tap. Select **1 month**, **3 months**, or **1 year** to
 change the visible history. The 1-year range is selected by default. Dates
 are relative to the latest stored close, and range changes use the data
 already on the page. Indicators continue to use their full input history.
+Enable either moving average above the chart to overlay it. Each line
+updates on the last stored close of a completed week, carries that value
+forward until the next completed weekly close, and leaves gaps when there
+is insufficient consecutive history. Changing the visible range preserves
+the selected overlays and their values.
 Weekly indicators are shown side by side on wider
 screens and stacked on narrow screens.
 

@@ -78,6 +78,10 @@ class WatchlistDashboardTest {
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("/css/dashboard.css")))
                 .andExpect(content().string(containsString("10-week simple moving average")))
+                .andExpect(content().string(containsString("id=\"chart-overlays\"")))
+                .andExpect(content().string(containsString("Moving averages on chart")))
+                .andExpect(content().string(containsString("10-week average")))
+                .andExpect(content().string(containsString("40-week average")))
                 .andExpect(content().string(containsString("40-week simple moving average")))
                 .andReturn().getResponse().getContentAsString();
 

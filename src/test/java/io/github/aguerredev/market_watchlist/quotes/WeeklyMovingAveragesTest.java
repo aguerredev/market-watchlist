@@ -4,11 +4,13 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 import java.util.stream.IntStream;
 
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class WeeklyMovingAveragesTest {
@@ -64,6 +66,37 @@ class WeeklyMovingAveragesTest {
 
         assertValue("20.5", fortyWeeks.current().orElseThrow());
         assertTrue(fortyWeeks.previous().isEmpty());
+    }
+
+    @Test
+    void plotsOnlyCompletedWeekValuesAndCarriesThemIntoTheCurrentWeek() {
+        var closes = new ArrayList<>(history(41));
+        var lastFriday = CURRENT_MONDAY.minusDays(3);
+        closes.add(40, new ClosingPrice(lastFriday.minusDays(1), new BigDecimal("900")));
+        closes.add(new ClosingPrice(CURRENT_MONDAY, new BigDecimal("999")));
+
+        var overlays = WeeklyMovingAverages.chartOverlays(closes, CURRENT_MONDAY.plusDays(2));
+
+        assertNull(overlays.get(10).get(8));
+        assertNull(overlays.get(40).get(38));
+        assertValue("35.5", overlays.get(10).get(40));
+        assertValue("36.5", overlays.get(10).get(41));
+        assertValue("36.5", overlays.get(10).getLast());
+        assertValue("20.5", overlays.get(40).get(40));
+        assertValue("21.5", overlays.get(40).getLast());
+    }
+
+    @Test
+    void leavesAGapAfterAMissingWeekAndOmitsUnavailableOverlayPeriods() {
+        var closes = new ArrayList<>(history(22));
+        closes.remove(10);
+        var overlays = WeeklyMovingAverages.chartOverlays(closes, CURRENT_MONDAY);
+
+        assertEquals(Set.of(10), overlays.keySet());
+        assertValue("5.5", overlays.get(10).get(9));
+        assertNull(overlays.get(10).get(10));
+        assertNull(overlays.get(10).get(18));
+        assertValue("16.5", overlays.get(10).get(19));
     }
 
     private static List<ClosingPrice> history(int weeks) {

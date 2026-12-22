@@ -227,7 +227,9 @@ public class HomeController {
         }
 
         if (!sampleData) {
-            var readings = WeeklyMovingAverages.calculate(history, LocalDate.now(ZoneOffset.UTC));
+            var today = LocalDate.now(ZoneOffset.UTC);
+            var readings = WeeklyMovingAverages.calculate(history, today);
+            model.addAttribute("chartOverlays", WeeklyMovingAverages.chartOverlays(history, today));
             readings.getFirst().lastCloseDate().ifPresent(date ->
                     model.addAttribute("weeklyThrough", dateFormat.format(date)));
             model.addAttribute("weeklyAverages", readings.stream()
