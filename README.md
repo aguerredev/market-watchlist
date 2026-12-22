@@ -30,6 +30,11 @@ used, the percentage distance of the latest daily close from each average,
 and a trend reading once a previous weekly average is available. The average
 requires 10 or 40 weekly closes, and the trend requires 11 or 41.
 
+The watchlist layout shows the latest close, daily change, and closing date
+above the chart. The chart keeps dates sparse and shows a closing price
+when you hover or tap. Weekly indicators are shown side by side on wider
+screens and stacked on narrow screens.
+
 Use the language links to switch between English and Spanish. The browser
 remembers the selected language and keeps the selected listing open.
 
@@ -214,7 +219,3 @@ Repositories load their queries from `src/main/resources/sql/` at startup.
 
 Closing prices are stored independently of watchlist membership. Removing a
 listing from the watchlist leaves its historical prices available.
-
-## Roadmap
-
-1. Improve the watchlist layout and chart readability.

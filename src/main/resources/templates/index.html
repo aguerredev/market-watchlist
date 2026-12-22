@@ -5,44 +5,53 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Market Watchlist</title>
+    <link rel="stylesheet" href="/css/dashboard.css" th:href="@{/css/dashboard.css}">
 </head>
 <body>
-<header>
-    <h1>Market Watchlist</h1>
+<header class="site-header">
+    <div class="page-width header-layout">
+        <h1 class="brand"><a th:href="@{/}">Market Watchlist</a></h1>
 
-    <nav th:aria-label="#{home.language}">
-        <a th:href="@{/(symbol=${selectedSymbol},lang='en-US')}" lang="en">English</a>
-        <a th:href="@{/(symbol=${selectedSymbol},lang='es-ES')}" lang="es">Espa&ntilde;ol</a>
-    </nav>
+        <div class="header-actions">
+            <div class="market-actions" th:if="${@environment.matchesProfiles('postgres &amp; eodhd')}">
+                <a class="button button--primary" th:href="@{/etfs/search}" th:text="#{search.title}">Find ETFs</a>
+                <a class="button button--secondary" th:href="@{/imports}" th:text="#{import.title}">Import closing prices</a>
+            </div>
 
-    <p th:if="${@environment.matchesProfiles('postgres &amp; eodhd')}">
-        <a th:href="@{/etfs/search}" th:text="#{search.title}">Find ETFs</a>
-        <a th:href="@{/imports}" th:text="#{import.title}">Import closing prices</a>
-    </p>
+            <nav class="language-switch" th:aria-label="#{home.language}">
+                <a th:href="@{/(symbol=${selectedSymbol},lang='en-US')}" lang="en"
+                   th:attr="aria-current=${#locale.language == 'en' ? 'true' : null}">English</a>
+                <a th:href="@{/(symbol=${selectedSymbol},lang='es-ES')}" lang="es"
+                   th:attr="aria-current=${#locale.language == 'es' ? 'true' : null}">Espa&ntilde;ol</a>
+            </nav>
+        </div>
+    </div>
 </header>
 
-<main>
-    <section aria-labelledby="watchlist-title">
+<main class="page-width dashboard">
+    <aside class="panel watchlist" aria-labelledby="watchlist-title">
         <h2 id="watchlist-title" th:text="#{home.watchlist}">Watchlist</h2>
 
-        <p th:if="${#lists.isEmpty(watchedQuotes)}"
-           th:text="#{home.watchlist-empty}">Your watchlist is empty.</p>
-
-        <ul th:unless="${#lists.isEmpty(watchedQuotes)}">
-            <li th:each="quote : ${watchedQuotes}">
-                <a th:href="@{/(symbol=${quote.symbol()})}"
-                   th:attr="aria-current=${quote.symbol() == selectedSymbol ? 'page' : null}"
-                   th:text="|${quote.ticker()} (${quote.exchange()})|"></a>
+        <ul class="watchlist-items" th:unless="${#lists.isEmpty(watchedQuotes)}">
+            <li class="watchlist-item" th:each="quote : ${watchedQuotes}"
+                th:classappend="${quote.symbol() == selectedSymbol} ? 'is-selected'">
+                <a class="listing-link" th:href="@{/(symbol=${quote.symbol()})}"
+                   th:attr="aria-current=${quote.symbol() == selectedSymbol ? 'page' : null}">
+                    <strong th:text="${quote.ticker()}"></strong>
+                    <span th:text="${quote.exchange()}"></span>
+                </a>
 
                 <form method="post" th:action="@{/watchlist/remove}">
                     <input type="hidden" name="symbol" th:value="${quote.symbol()}">
-                    <button type="submit"
-                            th:text="#{home.watchlist-remove(${quote.ticker()})}">Remove</button>
+                    <button class="remove-button" type="submit"
+                            th:aria-label="#{home.watchlist-remove(${quote.ticker()})}">
+                        <span aria-hidden="true">&times;</span>
+                    </button>
                 </form>
             </li>
         </ul>
 
-        <form method="post" th:action="@{/watchlist/add}"
+        <form class="watchlist-add" method="post" th:action="@{/watchlist/add}"
               th:unless="${#lists.isEmpty(availableQuotes)}">
             <label for="available-quote"
                    th:text="#{home.watchlist-select}">Available quotes</label>
@@ -51,66 +60,104 @@
                         th:value="${quote.symbol()}"
                         th:text="|${quote.ticker()} (${quote.exchange()})|"></option>
             </select>
-            <button type="submit" th:text="#{home.watchlist-add}">Add to watchlist</button>
+            <button type="submit" class="button button--secondary"
+                    th:text="#{home.watchlist-add}">Add to watchlist</button>
         </form>
-    </section>
+    </aside>
 
-    <article th:if="${selectedSymbol != null}">
-        <h2 th:text="${assetName}"></h2>
-        <p th:if="${sampleData}" th:text="#{home.sample-data}">Sample data</p>
+    <div class="panel empty-panel" th:if="${selectedSymbol == null}">
+        <p th:text="#{home.watchlist-empty}">Your watchlist is empty.</p>
+    </div>
 
-        <div th:if="${formToken != null and !sampleData}">
-            <p th:if="${importStatus != null}" role="status"
+    <article class="quote" th:if="${selectedSymbol != null}" aria-labelledby="quote-title">
+        <header class="panel quote-summary">
+            <div class="quote-heading">
+                <div>
+                    <p class="quote-identity" th:text="|${ticker} · ${exchange} · ${currency}|"></p>
+                    <h2 id="quote-title" th:text="${assetName}"></h2>
+                    <p class="sample-label" th:if="${sampleData}" th:text="#{home.sample-data}">Sample data</p>
+                </div>
+
+                <form th:if="${formToken != null and !sampleData}" method="post" th:action="@{/imports}">
+                    <input type="hidden" name="symbol" th:value="${selectedSymbol}">
+                    <input type="hidden" name="formToken" th:value="${formToken}">
+                    <input type="hidden" name="returnToWatchlist" value="true">
+                    <button class="button button--secondary" type="submit"
+                            th:text="${latestClose == null} ? #{import.button} : #{import.refresh-button}">
+                        Refresh closing prices
+                    </button>
+                </form>
+            </div>
+
+            <p class="status-message" th:if="${importStatus != null}" role="status"
                th:text="${#messages.msg('import.status.' + importStatus)}"></p>
-            <form method="post" th:action="@{/imports}">
-                <input type="hidden" name="symbol" th:value="${selectedSymbol}">
-                <input type="hidden" name="formToken" th:value="${formToken}">
-                <input type="hidden" name="returnToWatchlist" value="true">
-                <button type="submit"
-                        th:text="${latestClose == null} ? #{import.button} : #{import.refresh-button}">
-                    Refresh closing prices
-                </button>
-            </form>
-        </div>
 
-        <dl>
-            <dt>Ticker</dt>
-            <dd th:text="${ticker}"></dd>
+            <dl class="quote-metrics" th:if="${latestClose != null}">
+                <div>
+                    <dt th:text="#{home.latest-close}">Latest close</dt>
+                    <dd class="latest-close" th:text="${latestClose}"></dd>
+                </div>
+                <div th:if="${dailyChange != null}">
+                    <dt th:text="#{home.daily-change}">Daily change</dt>
+                    <dd class="daily-change"
+                        th:classappend="${dailyChangeDirection > 0 ? 'is-positive' : (dailyChangeDirection < 0 ? 'is-negative' : '')}"
+                        th:text="${dailyChange}"></dd>
+                </div>
+                <div>
+                    <dt th:text="#{home.closing-date}">Closing date</dt>
+                    <dd th:text="${latestDate}"></dd>
+                </div>
+            </dl>
 
-            <dt th:text="#{home.exchange}">Exchange</dt>
-            <dd th:text="${exchange}"></dd>
+            <p class="empty-note" th:if="${latestClose == null}"
+               th:text="#{home.history-unavailable}">No closing prices are stored for this listing yet.</p>
+        </header>
 
-            <dt th:text="#{home.currency}">Currency</dt>
-            <dd th:text="${currency}"></dd>
+        <section class="panel chart-panel" th:if="${latestClose != null}" aria-labelledby="price-history-title">
+            <h3 id="price-history-title" th:text="#{home.price-history}">Price history</h3>
 
-            <th:block th:if="${latestClose != null}">
-                <dt th:text="#{home.latest-close}">Latest close</dt>
-                <dd th:text="${latestClose}"></dd>
+            <div id="chart-frame" class="chart-frame" hidden>
+                <canvas id="price-history-chart" role="img"
+                        aria-labelledby="price-history-title" hidden></canvas>
+            </div>
 
-                <dt th:text="#{home.closing-date}">Closing date</dt>
-                <dd th:text="${latestDate}"></dd>
-            </th:block>
+            <p id="chart-unavailable" class="empty-note" th:text="#{home.chart-unavailable}">
+                The price chart could not be loaded.
+            </p>
+        </section>
 
-            <th:block th:if="${dailyChange != null}">
-                <dt th:text="#{home.daily-change}">Daily change</dt>
-                <dd th:text="${dailyChange}"></dd>
-            </th:block>
+        <section class="panel" th:if="${weeklyAverages != null}" aria-labelledby="weekly-averages-title">
+            <h3 id="weekly-averages-title" th:text="#{home.weekly-averages}">Weekly moving averages</h3>
+            <p class="indicator-description" th:text="#{home.weekly-description}"></p>
+            <p class="indicator-meta" th:if="${weeklyThrough != null}"
+               th:text="#{home.weekly-through(${weeklyThrough})}"></p>
 
-            <th:block th:if="${movingAverage != null}">
-                <dt th:text="#{home.moving-average(${movingAveragePeriod})}"></dt>
-                <dd th:text="${movingAverage}"
-                    aria-describedby="moving-average-description"></dd>
-            </th:block>
-        </dl>
+            <div class="weekly-grid">
+                <section class="weekly-window" th:each="weekly : ${weeklyAverages}">
+                    <h4 th:text="#{home.weekly-period(${weekly.period()})}"></h4>
+                    <p class="empty-note" th:if="${weekly.average() == null}"
+                       th:text="#{home.weekly-insufficient(${weekly.availableWeeks()}, ${weekly.period()})}"></p>
 
-        <p th:if="${latestClose == null}"
-           th:text="#{home.history-unavailable}">No closing prices are stored for this listing yet.</p>
+                    <div th:if="${weekly.average() != null}">
+                        <p class="weekly-price" th:text="${weekly.average()}"></p>
+                        <p class="weekly-distance" th:text="#{home.weekly-distance(${weekly.distance()})}"></p>
+                        <p class="indicator-description" th:if="${weekly.trendKey() != null}"
+                           th:text="${#messages.msg(weekly.trendKey())}"></p>
+                        <p class="indicator-description" th:if="${weekly.trendKey() == null}"
+                           th:text="#{home.weekly-trend-pending}"></p>
+                    </div>
+                </section>
+            </div>
+        </section>
 
-        <p th:if="${latestClose != null and movingAverageTrendKey == null}"
-           th:text="#{home.indicators-unavailable}">More closing prices are needed for all indicators.</p>
+        <section class="panel" th:if="${movingAverage != null}" aria-labelledby="recent-average-title">
+            <div class="indicator-heading">
+                <h3 id="recent-average-title"
+                    th:text="#{home.moving-average(${movingAveragePeriod})}"></h3>
+                <strong class="weekly-price" th:text="${movingAverage}"></strong>
+            </div>
 
-        <div id="moving-average-description" th:if="${movingAverage != null}">
-            <div th:switch="${movingAverageComparison}">
+            <div class="indicator-description" th:switch="${movingAverageComparison}">
                 <p th:case="1"
                    th:text="#{home.moving-average-above(${latestClose}, ${movingAverage})}"></p>
                 <p th:case="-1"
@@ -119,42 +166,13 @@
                    th:text="#{home.moving-average-equal(${latestClose})}"></p>
             </div>
 
-            <p th:if="${movingAverageTrendKey != null}"
+            <p class="indicator-description" th:if="${movingAverageTrendKey != null}"
                th:text="${#messages.msg(movingAverageTrendKey, previousMovingAverage, movingAverage)}"></p>
-            <p th:text="#{home.moving-average-description(${movingAveragePeriod})}"></p>
-        </div>
-
-        <section th:if="${weeklyAverages != null}" aria-labelledby="weekly-averages-title">
-            <h3 id="weekly-averages-title" th:text="#{home.weekly-averages}">Weekly moving averages</h3>
-            <p th:text="#{home.weekly-description}"></p>
-            <p th:if="${weeklyThrough != null}" th:text="#{home.weekly-through(${weeklyThrough})}"></p>
-
-            <div th:each="weekly : ${weeklyAverages}">
-                <h4 th:text="#{home.weekly-period(${weekly.period()})}"></h4>
-                <p th:if="${weekly.average() == null}"
-                   th:text="#{home.weekly-insufficient(${weekly.availableWeeks()}, ${weekly.period()})}"></p>
-
-                <div th:if="${weekly.average() != null}">
-                    <p th:text="#{home.weekly-value(${weekly.average()}, ${weekly.distance()})}"></p>
-                    <p th:if="${weekly.trendKey() != null}"
-                       th:text="${#messages.msg(weekly.trendKey())}"></p>
-                    <p th:if="${weekly.trendKey() == null}" th:text="#{home.weekly-trend-pending}"></p>
-                </div>
-            </div>
+            <p class="indicator-description" th:text="#{home.moving-average-description(${movingAveragePeriod})}"></p>
         </section>
 
-        <section th:if="${latestClose != null}" aria-labelledby="price-history-title">
-            <h3 id="price-history-title" th:text="#{home.price-history}">Price history</h3>
-
-            <div style="max-width: 720px">
-                <canvas id="price-history-chart" role="img"
-                        aria-labelledby="price-history-title" hidden></canvas>
-            </div>
-
-            <p id="chart-unavailable" th:text="#{home.chart-unavailable}">
-                The price chart could not be loaded.
-            </p>
-        </section>
+        <p class="indicator-meta" th:if="${latestClose != null and movingAverageTrendKey == null}"
+           th:text="#{home.indicators-unavailable}">More closing prices are needed for all indicators.</p>
     </article>
 </main>
 
@@ -168,25 +186,32 @@
     if (typeof Chart === 'function') {
         const locale = document.documentElement.lang;
         const currency = /*[[${currency}]]*/ 'EUR';
-        const priceFormat = new Intl.NumberFormat(locale, {
-            style: 'currency',
-            currency: currency
-        });
+        const labels = /*[[${chartLabels}]]*/ [];
+        const prices = /*[[${chartPrices}]]*/ [];
+        const priceFormat = new Intl.NumberFormat(locale, { style: 'currency', currency });
 
+        document.getElementById('chart-frame').hidden = false;
         canvas.hidden = false;
         new Chart(canvas, {
             type: 'line',
             data: {
-                labels: /*[[${chartLabels}]]*/ [],
+                labels,
                 datasets: [{
-                    data: /*[[${chartPrices}]]*/ [],
-                    borderColor: '#245bc4',
-                    backgroundColor: '#245bc4',
-                    pointRadius: 4
+                    data: prices,
+                    borderColor: '#08756e',
+                    backgroundColor: 'rgba(8, 117, 110, 0.10)',
+                    borderWidth: 2,
+                    fill: true,
+                    pointRadius: prices.length === 1 ? 4 : 0,
+                    pointHoverRadius: 5,
+                    pointHitRadius: 8
                 }]
             },
             options: {
-                locale: locale,
+                locale,
+                animation: false,
+                maintainAspectRatio: false,
+                interaction: { mode: 'index', intersect: false },
                 plugins: {
                     legend: { display: false },
                     tooltip: {
@@ -196,8 +221,14 @@
                     }
                 },
                 scales: {
+                    x: {
+                        grid: { display: false },
+                        ticks: { autoSkip: true, maxTicksLimit: 5, maxRotation: 0 }
+                    },
                     y: {
+                        grid: { color: '#e5ecee' },
                         ticks: {
+                            maxTicksLimit: 6,
                             callback: (value) => priceFormat.format(value)
                         }
                     }

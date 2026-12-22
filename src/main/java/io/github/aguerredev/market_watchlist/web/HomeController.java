@@ -211,6 +211,7 @@ public class HomeController {
             var previousClose = prices.get(prices.size() - DAILY_CHANGE_MINIMUM_CLOSES);
             var change = DailyChange.calculate(previousClose, latest.price());
             model.addAttribute("dailyChange", formatSignedPercent(change, percentFormat));
+            model.addAttribute("dailyChangeDirection", change.signum());
         }
 
         if (prices.size() >= MOVING_AVERAGE_PERIOD) {
