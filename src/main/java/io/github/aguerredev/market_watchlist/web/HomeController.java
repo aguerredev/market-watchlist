@@ -14,6 +14,7 @@ import java.util.Optional;
 import java.util.stream.Stream;
 
 import io.github.aguerredev.market_watchlist.quotes.ClosingPrice;
+import io.github.aguerredev.market_watchlist.quotes.ClosingPriceRange;
 import io.github.aguerredev.market_watchlist.quotes.DailyChange;
 import io.github.aguerredev.market_watchlist.quotes.MovingAverage;
 import io.github.aguerredev.market_watchlist.quotes.MovingAverageTrend;
@@ -215,6 +216,13 @@ public class HomeController {
         percentFormat.setMinimumFractionDigits(PERCENT_FRACTION_DIGITS);
         percentFormat.setMaximumFractionDigits(PERCENT_FRACTION_DIGITS);
 
+        var range = ClosingPriceRange.fromChronologicalHistory(history);
+        model.addAttribute("closingRange", new ClosingRangeView(
+                priceFormat.format(range.low()), priceFormat.format(range.high()),
+                dateFormat.format(range.firstCloseDate()), dateFormat.format(range.lastCloseDate()),
+                range.partialHistory(), range.position().orElse(null),
+                range.position().map(percentFormat::format).orElse(null)));
+
         if (prices.size() >= DAILY_CHANGE_MINIMUM_CLOSES) {
             var previousClose = prices.get(prices.size() - DAILY_CHANGE_MINIMUM_CLOSES);
             var change = DailyChange.calculate(previousClose, latest.price());
@@ -304,6 +312,11 @@ public class HomeController {
     }
 
     public record ChartRangeView(String key, int startIndex, boolean selected) {
+    }
+
+    public record ClosingRangeView(
+            String low, String high, String firstCloseDate, String lastCloseDate,
+            boolean partialHistory, BigDecimal position, String formattedPosition) {
     }
 
     public record WeeklyAverageView(

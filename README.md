@@ -45,6 +45,12 @@ the selected overlays and their values.
 Weekly indicators are shown side by side on wider
 screens and stacked on narrow screens.
 
+The 52-week closing range uses stored daily closes from 52 weeks before the
+latest stored close through that close, inclusive. It shows the lowest close,
+highest close, and the latest close's position between them. The displayed
+dates identify the observations used, and the page marks shorter stored
+history as partial. The range is based on closing prices.
+
 Use the language links to switch between English and Spanish. The browser
 remembers the selected language and keeps the selected listing open.
 
