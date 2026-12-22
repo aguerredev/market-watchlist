@@ -112,6 +112,27 @@ for the same listing. EODHD also counts requests made outside the app.
 PostgreSQL keeps one close per ticker, exchange, and trading date.
 After stopping Spring Boot, clear the token with `unset EODHD_API_TOKEN`.
 
+## Scheduled refresh
+
+Automatic refresh is off by default. Enable it when starting with both
+`postgres` and `eodhd` profiles. The scheduler checks followed real ETF
+listings at 07:00 UTC from Tuesday through Saturday, after the usual Monday
+through Friday trading sessions. Keep the application running at the scheduled
+time. The job uses the same incremental refresh and EODHD request budget as
+manual actions. It stops starting new refreshes after the shared budget is
+exhausted.
+
+```bash
+export MARKET_WATCHLIST_REFRESH_ENABLED=true
+./mvnw spring-boot:run -Dspring-boot.run.profiles=postgres,eodhd
+```
+
+Set `MARKET_WATCHLIST_REFRESH_CRON` to override the UTC schedule. For a short
+local test, set it to `0 * * * * *` for one run per minute. After one
+successful refresh for a listing on a UTC day, subsequent runs for that
+listing use no API calls while the same application instance stays up.
+The logs report the result for each listing. Unset the override after testing.
+
 ## Tests
 
 Run the build and tests without PostgreSQL or an EODHD token:
@@ -196,4 +217,4 @@ listing from the watchlist leaves its historical prices available.
 
 ## Roadmap
 
-1. Refresh historical prices on a schedule within the provider's daily limit.
+1. Improve the watchlist layout and chart readability.
