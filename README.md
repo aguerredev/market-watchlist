@@ -4,11 +4,12 @@ Market Watchlist is a web app for tracking stocks and ETFs. It shows
 price history, daily changes, and moving averages with explanations of
 what they suggest about recent price action.
 
-## Current status
+## Version 0.2.0
 
-The `v0.1.0` tag marks the first portfolio release. The current app adds
-ETF discovery through EODHD. Search by name, ticker, or ISIN and select the
-listing with the exchange and trading currency you want to follow.
+This release adds ETF discovery through EODHD, incremental and scheduled
+closing-price refreshes, weekly moving averages, and a redesigned dashboard.
+Search by name, ticker, or ISIN and select the listing with the exchange
+and trading currency you want to follow.
 
 The demo includes two sample ETF quotes, `DEMO` (Xetra, EUR) and `DEMO2`
 (NYSE Arca, USD). Select a saved listing to see its closing date, latest
