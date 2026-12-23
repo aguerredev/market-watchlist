@@ -5,7 +5,12 @@ import java.io.IOException;
 import java.math.BigDecimal;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeParseException;
+import java.time.format.ResolverStyle;
 import java.util.Arrays;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
@@ -14,6 +19,7 @@ import javax.net.ssl.HttpsURLConnection;
 
 import io.github.aguerredev.market_watchlist.factsheets.EtfFactsheet.CurrencyHedge;
 import io.github.aguerredev.market_watchlist.factsheets.EtfFactsheet.Distribution;
+import io.github.aguerredev.market_watchlist.factsheets.EtfFactsheet.HoldingsConcentration;
 import io.github.aguerredev.market_watchlist.factsheets.EtfFactsheet.Replication;
 import org.jsoup.Jsoup;
 import org.jsoup.nodes.Document;
@@ -37,6 +43,11 @@ public class VanguardFactsheetReader implements EtfFactsheetReader {
     private static final Pattern CURRENCY_CODE = Pattern.compile("[A-Z]{3}");
     private static final Pattern HEDGED = Pattern.compile("\\b(?:hedged|w\\u00e4hrungsgesichert)\\b");
     private static final Pattern UNHEDGED = Pattern.compile("\\b(?:unhedged|nicht w\\u00e4hrungsgesichert)\\b");
+    private static final int MAX_CONCENTRATION_POSITIONS = 10;
+    private static final DateTimeFormatter UK_HOLDINGS_DATE = DateTimeFormatter
+            .ofPattern("'As at' d MMM uuuu", Locale.UK).withResolverStyle(ResolverStyle.STRICT);
+    private static final DateTimeFormatter GERMAN_HOLDINGS_DATE = DateTimeFormatter
+            .ofPattern("'Per' d. MMM uuuu", Locale.GERMANY).withResolverStyle(ResolverStyle.STRICT);
     private static final int TIMEOUT_MILLIS = 8_000;
     private static final int MAX_URL_LENGTH = 2_048;
     private static final int MAX_HTML_BYTES = 2_000_000;
@@ -123,12 +134,7 @@ public class VanguardFactsheetReader implements EtfFactsheetReader {
                 .map(Element::text).filter(VanguardFactsheetReader::isCurrencyCode);
         var listedCurrencies = tradingCurrencies(document);
 
-        var chargeText = document.select("[data-search-id=ocf]").text()
-                .replace('\u00a0', ' ').replace('\u202f', ' ');
-        var chargeMatch = PERCENT.matcher(chargeText);
-        var ongoingCharge = chargeMatch.matches()
-                ? Optional.of(new BigDecimal(chargeMatch.group(1).replace(',', '.')).movePointLeft(2))
-                : Optional.<BigDecimal>empty();
+        var ongoingCharge = parsePercent(document.select("[data-search-id=ocf]").text());
 
         var heading = name.orElseThrow();
         var lowerName = heading.toLowerCase(Locale.ROOT);
@@ -139,7 +145,66 @@ public class VanguardFactsheetReader implements EtfFactsheetReader {
                 : HEDGED.matcher(lowerName).find() ? CurrencyHedge.HEDGED : CurrencyHedge.UNKNOWN;
 
         return new EtfFactsheet(source, heading, isin, benchmark, ongoingCharge, distribution,
-                replication, baseCurrency, listedCurrencies, hedge);
+                replication, baseCurrency, listedCurrencies, hedge, holdingsConcentration(document));
+    }
+
+    private static Optional<HoldingsConcentration> holdingsConcentration(Document document) {
+        var heading = document.select("europe-core-graph-header h5").stream()
+                .filter(element -> element.text().equalsIgnoreCase("Holdings details")
+                        || element.text().equalsIgnoreCase("Aufschl\u00fcsselung der Positionen"))
+                .findFirst();
+        if (heading.isEmpty()) {
+            return Optional.empty();
+        }
+
+        var header = heading.orElseThrow().parent();
+        var asOf = holdingsDate(header.select(".as-of-date").text());
+        var table = header.parent().selectFirst("table");
+        if (asOf.isEmpty() || table == null) {
+            return Optional.empty();
+        }
+
+        var columns = table.select("thead th");
+        var weightIndex = columns.stream()
+                .filter(column -> column.text().equalsIgnoreCase("% of market value")
+                        || column.text().equalsIgnoreCase("% der Assets"))
+                .findFirst().map(columns::indexOf).orElse(-1);
+        if (weightIndex < 0) {
+            return Optional.empty();
+        }
+
+        var rows = table.select("tbody > tr");
+        var weights = rows.stream()
+                .map(row -> row.childrenSize() > weightIndex && row.selectFirst("th[scope=row]") != null
+                        ? parsePercent(row.child(weightIndex).text()) : Optional.<BigDecimal>empty())
+                .flatMap(Optional::stream)
+                .sorted(Comparator.reverseOrder())
+                .toList();
+        if (weights.isEmpty() || weights.size() != rows.size()) {
+            return Optional.empty();
+        }
+
+        var positionCount = Math.min(weights.size(), MAX_CONCENTRATION_POSITIONS);
+        var weight = weights.stream().limit(positionCount).reduce(BigDecimal.ZERO, BigDecimal::add);
+        return weight.signum() > 0 && weight.compareTo(BigDecimal.ONE) <= 0
+                ? Optional.of(new HoldingsConcentration(positionCount, weight, asOf.orElseThrow()))
+                : Optional.empty();
+    }
+
+    private static Optional<LocalDate> holdingsDate(String value) {
+        var formatter = value.startsWith("Per ") ? GERMAN_HOLDINGS_DATE : UK_HOLDINGS_DATE;
+        try {
+            return Optional.of(LocalDate.parse(value, formatter));
+        } catch (DateTimeParseException exception) {
+            return Optional.empty();
+        }
+    }
+
+    private static Optional<BigDecimal> parsePercent(String text) {
+        var match = PERCENT.matcher(text.replace('\u00a0', ' ').replace('\u202f', ' ').strip());
+        return match.matches()
+                ? Optional.of(new BigDecimal(match.group(1).replace(',', '.')).movePointLeft(2))
+                : Optional.empty();
     }
 
     private static Optional<String> fundFact(Document document, String englishLabel, String germanLabel) {

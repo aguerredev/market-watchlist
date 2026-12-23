@@ -2,6 +2,7 @@ package io.github.aguerredev.market_watchlist.factsheets;
 
 import java.math.BigDecimal;
 import java.net.URI;
+import java.time.LocalDate;
 import java.text.Normalizer;
 import java.util.List;
 import java.util.Locale;
@@ -18,7 +19,8 @@ public record EtfFactsheet(
         Replication replication,
         Optional<String> baseCurrency,
         List<String> tradingCurrencies,
-        CurrencyHedge currencyHedge) {
+        CurrencyHedge currencyHedge,
+        Optional<HoldingsConcentration> holdingsConcentration) {
 
     private static final Pattern SP_500 = Pattern.compile(
             "^s\\s*&\\s*p\\s*500(?: (?:net |gross )?total return| price return)?$");
@@ -40,6 +42,8 @@ public record EtfFactsheet(
                         .toLowerCase(Locale.ROOT))
                 .orElse("");
     }
+
+    public record HoldingsConcentration(int positionCount, BigDecimal weight, LocalDate asOf) {}
 
     public enum Replication {
         PHYSICAL,

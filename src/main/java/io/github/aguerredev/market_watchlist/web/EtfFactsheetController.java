@@ -2,6 +2,8 @@ package io.github.aguerredev.market_watchlist.web;
 
 import java.io.IOException;
 import java.text.NumberFormat;
+import java.time.format.DateTimeFormatter;
+import java.time.format.FormatStyle;
 import java.util.List;
 import java.util.Locale;
 
@@ -22,6 +24,7 @@ public class EtfFactsheetController {
     static final String PATH = "/factsheets";
     private static final String VIEW = "etf-factsheet";
     private static final String REDIRECT = "redirect:" + PATH;
+    private static final int CONCENTRATION_DECIMAL_PLACES = 2;
     private static final String FACTSHEET_ATTRIBUTE = "explainedEtfFactsheet";
 
     private final List<EtfFactsheetReader> readers;
@@ -44,6 +47,14 @@ public class EtfFactsheetController {
             model.addAttribute("distribution", factsheet.distribution().name().toLowerCase(Locale.ROOT));
             model.addAttribute("replication", factsheet.replication().name().toLowerCase(Locale.ROOT));
             model.addAttribute("hedge", factsheet.currencyHedge().name().toLowerCase(Locale.ROOT));
+            factsheet.holdingsConcentration().ifPresent(concentration -> {
+                var weightFormat = NumberFormat.getPercentInstance(locale);
+                weightFormat.setMaximumFractionDigits(CONCENTRATION_DECIMAL_PLACES);
+                var dateFormat = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale);
+                model.addAttribute("holdingsCount", concentration.positionCount());
+                model.addAttribute("holdingsWeight", weightFormat.format(concentration.weight()));
+                model.addAttribute("holdingsDate", dateFormat.format(concentration.asOf()));
+            });
         }
 
         return VIEW;

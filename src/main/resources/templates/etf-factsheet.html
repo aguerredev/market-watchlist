@@ -102,6 +102,17 @@
                 <dd class="indicator-description"
                     th:text="${#messages.msg('factsheet.distribution-' + distribution + '-description')}"></dd>
             </div>
+            <div>
+                <dt th:text="#{factsheet.concentration}">Portfolio concentration</dt>
+                <dd class="factsheet-value" th:if="${holdingsWeight != null}"
+                    th:text="#{factsheet.concentration-value(${holdingsCount}, ${holdingsWeight})}"></dd>
+                <dd class="indicator-meta" th:if="${holdingsDate != null}"
+                    th:text="#{factsheet.concentration-as-of(${holdingsDate})}"></dd>
+                <dd class="indicator-description" th:if="${holdingsWeight != null}"
+                    th:text="#{factsheet.concentration-description}"></dd>
+                <dd class="indicator-description" th:unless="${holdingsWeight != null}"
+                    th:text="#{factsheet.concentration-unavailable}"></dd>
+            </div>
         </dl>
     </article>
 </main>
