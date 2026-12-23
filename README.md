@@ -90,6 +90,20 @@ name to explain recognized indices and return conventions. It works alongside
 EODHD search and imports with both profiles, and it also works independently
 of EODHD and PostgreSQL in demo mode.
 
+## Analyze a quote from a URL
+
+Open **Analyze a quote** and paste a public Vanguard UK Professional or
+Vanguard Germany ETF product page, such as the VUAA page linked above.
+The app reads the dated **Market price** column and its trading currency
+from the historical prices table. It displays the latest close, a chart, and
+the 10- and 40-week moving averages when enough consecutive completed weeks
+are available. A short table still produces a chart and shows how many weeks
+are available. Images and net asset values do not supply market closing prices.
+
+The analysis stays in the user session and runs without PostgreSQL or
+EODHD. The source determines the history length and the currency, so the same
+fund can show a different listing currency on the two supported sites.
+
 ## Run with PostgreSQL
 
 Start PostgreSQL 17 with Docker Compose and activate the `postgres` profile:

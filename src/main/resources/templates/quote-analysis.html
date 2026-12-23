@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      th:lang="${#locale.toLanguageTag()}">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="#{quote-analysis.title}">Analyze a quote</title>
+    <link rel="stylesheet" href="/css/dashboard.css" th:href="@{/css/dashboard.css}">
+</head>
+<body>
+<header class="site-header">
+    <div class="page-width header-layout">
+        <p class="brand"><a th:href="@{/}">Market Watchlist</a></p>
+        <div class="header-actions">
+            <div class="market-actions" th:if="${@environment.matchesProfiles('postgres &amp; eodhd')}">
+                <a class="button button--primary" th:href="@{/etfs/search}" th:text="#{search.title}">Find ETFs</a>
+                <a class="button button--secondary" th:href="@{/imports}" th:text="#{import.title}">Import closing prices</a>
+            </div>
+
+            <nav class="language-switch" th:aria-label="#{home.language}">
+                <a th:href="@{/quote-analysis(lang='en-US')}" lang="en"
+                   th:attr="aria-current=${#locale.language == 'en' ? 'true' : null}">English</a>
+                <a th:href="@{/quote-analysis(lang='es-ES')}" lang="es"
+                   th:attr="aria-current=${#locale.language == 'es' ? 'true' : null}">Espa&ntilde;ol</a>
+            </nav>
+        </div>
+    </div>
+</header>
+
+<main class="page-width factsheet-page">
+    <section class="panel" aria-labelledby="quote-analysis-title">
+        <h1 id="quote-analysis-title" th:text="#{quote-analysis.title}">Analyze a quote</h1>
+        <form class="factsheet-form" method="post" th:action="@{/quote-analysis}">
+            <label for="quote-analysis-url" th:text="#{quote-analysis.url}">Price page URL</label>
+            <p id="quote-analysis-hint" class="indicator-description" th:text="#{quote-analysis.hint}"></p>
+            <div class="factsheet-form-controls">
+                <input id="quote-analysis-url" name="url" type="url" required maxlength="2048"
+                       aria-describedby="quote-analysis-hint"
+                       th:value="${quote != null ? quote.source().toString() : ''}">
+                <button class="button button--primary" type="submit"
+                        th:text="#{quote-analysis.submit}">Analyze</button>
+            </div>
+        </form>
+
+        <p class="status-message" th:if="${quoteError != null}" role="alert"
+           th:text="${#messages.msg(quoteError)}"></p>
+    </section>
+
+    <article th:if="${quote != null}" aria-labelledby="quote-name">
+        <header class="panel">
+            <h2 id="quote-name" th:text="${quote.name()}"></h2>
+            <p class="indicator-meta" th:text="#{quote-analysis.history(${quote.closes().size()}, ${currency})}"></p>
+            <p class="indicator-description" th:text="#{quote-analysis.history-scope}"></p>
+            <p class="indicator-meta">
+                <a th:href="${quote.source().toString()}" th:text="#{quote-analysis.source}">Open source page</a>
+            </p>
+            <dl class="factsheet-fields">
+                <div>
+                    <dt th:text="#{home.latest-close}">Latest close</dt>
+                    <dd class="factsheet-value" th:text="${latestClose}"></dd>
+                </div>
+                <div>
+                    <dt th:text="#{home.closing-date}">Closing date</dt>
+                    <dd th:text="${latestDate}"></dd>
+                </div>
+            </dl>
+        </header>
+        <th:block th:replace="~{price-history :: chart}"></th:block>
+        <th:block th:replace="~{price-history :: weekly}"></th:block>
+    </article>
+</main>
+<th:block th:replace="~{price-history :: chartScripts}"></th:block>
+</body>
+</html>

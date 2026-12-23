@@ -27,6 +27,6 @@ public class WebConfig implements WebMvcConfigurer {
         var interceptor = new LocaleChangeInterceptor();
         interceptor.setParamName("lang");
         interceptor.setIgnoreInvalidLocale(true);
-        registry.addInterceptor(interceptor).addPathPatterns("/", EtfFactsheetController.PATH);
+        registry.addInterceptor(interceptor).addPathPatterns("/", EtfFactsheetController.PATH, ExternalQuoteController.PATH);
     }
 }

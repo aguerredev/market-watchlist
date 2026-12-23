@@ -6,6 +6,7 @@ import java.net.URI;
 import java.time.LocalDate;
 import java.util.List;
 
+import io.github.aguerredev.market_watchlist.vanguard.VanguardProductPage;
 import org.jsoup.Jsoup;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -24,8 +25,8 @@ class VanguardFactsheetReaderTest {
 
     @Test
     void keepsOnlyTheValidatedProductUrl() {
-        assertEquals(UK_PRODUCT, VanguardFactsheetReader.supportedSource(UK_PRODUCT + "?tracking=1#about"));
-        assertEquals(DE_PRODUCT, VanguardFactsheetReader.supportedSource(DE_PRODUCT.toString()));
+        assertEquals(UK_PRODUCT, VanguardProductPage.supportedSource(UK_PRODUCT + "?tracking=1#about"));
+        assertEquals(DE_PRODUCT, VanguardProductPage.supportedSource(DE_PRODUCT.toString()));
     }
 
     @ParameterizedTest
@@ -37,7 +38,7 @@ class VanguardFactsheetReaderTest {
             "https://www.vanguard.co.uk/professional/product/etf/equity/9694/%2e%2e"
     })
     void rejectsUnsupportedUrlsBeforeFetching(String url) {
-        assertThrows(IllegalArgumentException.class, () -> VanguardFactsheetReader.supportedSource(url));
+        assertThrows(IllegalArgumentException.class, () -> VanguardProductPage.supportedSource(url));
     }
 
     @Test

@@ -18,6 +18,8 @@
                 <a class="button button--secondary" th:href="@{/imports}" th:text="#{import.title}">Import closing prices</a>
             </div>
 
+            <a class="button button--secondary" th:href="@{/quote-analysis}"
+               th:text="#{quote-analysis.title}">Analyze a quote</a>
             <a class="button button--secondary" th:href="@{/factsheets}"
                th:text="#{factsheet.title}">Explain an ETF</a>
 
@@ -116,36 +118,7 @@
                th:text="#{home.history-unavailable}">No closing prices are stored for this listing yet.</p>
         </header>
 
-        <section class="panel chart-panel" th:if="${latestClose != null}" aria-labelledby="price-history-title">
-            <div class="chart-heading">
-                <h3 id="price-history-title" th:text="#{home.price-history}">Price history</h3>
-                <div id="chart-ranges" class="chart-ranges" role="group"
-                     th:aria-label="#{home.chart-range-label}" hidden>
-                    <button th:each="range : ${chartRanges}" type="button"
-                            th:attr="data-start=${range.startIndex()}, aria-pressed=${range.selected()}"
-                            th:text="${#messages.msg('home.chart-range-' + range.key())}"></button>
-                </div>
-            </div>
-
-            <fieldset id="chart-overlays" class="chart-overlays"
-                      th:if="${chartOverlays != null and !chartOverlays.isEmpty()}" hidden>
-                <legend th:text="#{home.chart-overlays}">Moving averages on chart</legend>
-                <label th:each="overlay : ${chartOverlays}">
-                    <input type="checkbox" name="weekly-average" th:value="${overlay.key}">
-                    <span th:text="#{home.chart-overlay-period(${overlay.key})}"></span>
-                </label>
-            </fieldset>
-
-            <div id="chart-frame" class="chart-frame" hidden>
-                <canvas id="price-history-chart" role="img"
-                        th:data-price-label="#{home.latest-close}"
-                        aria-labelledby="price-history-title" hidden></canvas>
-            </div>
-
-            <p id="chart-unavailable" class="empty-note" th:text="#{home.chart-unavailable}">
-                The price chart could not be loaded.
-            </p>
-        </section>
+        <th:block th:replace="~{price-history :: chart}"></th:block>
 
         <section class="panel closing-range" th:if="${closingRange != null}"
                  aria-labelledby="closing-range-title">
@@ -176,29 +149,7 @@
                th:text="#{home.closing-range-flat}">All stored closes in this range have the same price.</p>
         </section>
 
-        <section class="panel" th:if="${weeklyAverages != null}" aria-labelledby="weekly-averages-title">
-            <h3 id="weekly-averages-title" th:text="#{home.weekly-averages}">Weekly moving averages</h3>
-            <p class="indicator-description" th:text="#{home.weekly-description}"></p>
-            <p class="indicator-meta" th:if="${weeklyThrough != null}"
-               th:text="#{home.weekly-through(${weeklyThrough})}"></p>
-
-            <div class="weekly-grid">
-                <section class="weekly-window" th:each="weekly : ${weeklyAverages}">
-                    <h4 th:text="#{home.weekly-period(${weekly.period()})}"></h4>
-                    <p class="empty-note" th:if="${weekly.average() == null}"
-                       th:text="#{home.weekly-insufficient(${weekly.availableWeeks()}, ${weekly.period()})}"></p>
-
-                    <div th:if="${weekly.average() != null}">
-                        <p class="weekly-price" th:text="${weekly.average()}"></p>
-                        <p class="weekly-distance" th:text="#{home.weekly-distance(${weekly.distance()})}"></p>
-                        <p class="indicator-description" th:if="${weekly.trendKey() != null}"
-                           th:text="${#messages.msg(weekly.trendKey())}"></p>
-                        <p class="indicator-description" th:if="${weekly.trendKey() == null}"
-                           th:text="#{home.weekly-trend-pending}"></p>
-                    </div>
-                </section>
-            </div>
-        </section>
+        <th:block th:replace="~{price-history :: weekly}"></th:block>
 
         <section class="panel" th:if="${movingAverage != null}" aria-labelledby="recent-average-title">
             <div class="indicator-heading">
@@ -226,127 +177,6 @@
     </article>
 </main>
 
-<script th:if="${latestClose != null}"
-        src="https://cdn.jsdelivr.net/npm/chart.js@4.5.1/dist/chart.umd.min.js"></script>
-
-<script th:if="${latestClose != null}" th:inline="javascript">
-    const canvas = document.getElementById('price-history-chart');
-    const chartStatus = document.getElementById('chart-unavailable');
-
-    if (typeof Chart === 'function') {
-        const locale = document.documentElement.lang;
-        const currency = /*[[${currency}]]*/ 'EUR';
-        const labels = /*[[${chartLabels}]]*/ [];
-        const prices = /*[[${chartPrices}]]*/ [];
-        const overlayValues = /*[[${chartOverlays}]]*/ {};
-        const priceFormat = new Intl.NumberFormat(locale, { style: 'currency', currency });
-        const rangeGroup = document.getElementById('chart-ranges');
-        const rangeButtons = rangeGroup.querySelectorAll('button[data-start]');
-        const initialStart = Number(rangeGroup.querySelector('[aria-pressed="true"]').dataset.start);
-
-        const overlayGroup = document.getElementById('chart-overlays');
-        const overlayControls = overlayGroup?.querySelectorAll('input[type="checkbox"]') ?? [];
-        const series = [{
-            data: prices,
-            label: canvas.dataset.priceLabel,
-            borderColor: '#08756e',
-            backgroundColor: 'rgba(8, 117, 110, 0.10)',
-            borderWidth: 2,
-            fill: true
-        }];
-
-        for (const control of overlayControls) {
-            series.push({
-                data: overlayValues[control.value],
-                label: control.labels[0].textContent.trim(),
-                borderColor: getComputedStyle(control).accentColor,
-                borderDash: control.value === '40' ? [6, 4] : [],
-                borderWidth: 2,
-                fill: false,
-                hidden: !control.checked,
-                spanGaps: false
-            });
-        }
-
-        function visibleSeries(values, start) {
-            const data = values.slice(start);
-            const hasSinglePoint = data.filter((value) => value !== null).length === 1;
-            return { data, pointRadius: hasSinglePoint ? 4 : 0 };
-        }
-
-        document.getElementById('chart-frame').hidden = false;
-        canvas.hidden = false;
-        const chart = new Chart(canvas, {
-            type: 'line',
-            data: {
-                labels: labels.slice(initialStart),
-                datasets: series.map((dataset) => ({
-                    ...dataset,
-                    ...visibleSeries(dataset.data, initialStart),
-                    pointHoverRadius: 5,
-                    pointHitRadius: 8
-                }))
-            },
-            options: {
-                locale,
-                animation: false,
-                maintainAspectRatio: false,
-                interaction: { mode: 'index', intersect: false },
-                plugins: {
-                    legend: { display: false },
-                    tooltip: {
-                        callbacks: {
-                            label: (point) => point.dataset.label + ': ' + priceFormat.format(point.parsed.y)
-                        }
-                    }
-                },
-                scales: {
-                    x: {
-                        grid: { display: false },
-                        ticks: { autoSkip: true, maxTicksLimit: 5, maxRotation: 0 }
-                    },
-                    y: {
-                        grid: { color: '#e5ecee' },
-                        ticks: {
-                            maxTicksLimit: 6,
-                            callback: (value) => priceFormat.format(value)
-                        }
-                    }
-                }
-            }
-        });
-        for (const button of rangeButtons) {
-            button.addEventListener('click', () => {
-                if (button.getAttribute('aria-pressed') === 'true') {
-                    return;
-                }
-
-                const start = Number(button.dataset.start);
-                chart.data.labels = labels.slice(start);
-                chart.data.datasets.forEach((dataset, index) => {
-                    Object.assign(dataset, visibleSeries(series[index].data, start));
-                });
-                chart.setActiveElements([]);
-                chart.tooltip?.setActiveElements([], { x: 0, y: 0 });
-                chart.update();
-
-                for (const range of rangeButtons) {
-                    range.setAttribute('aria-pressed', String(range === button));
-                }
-            });
-        }
-        overlayControls.forEach((control, index) => {
-            control.addEventListener('change', () => {
-                chart.setDatasetVisibility(index + 1, control.checked);
-                chart.update();
-            });
-        });
-        if (overlayGroup) {
-            overlayGroup.hidden = false;
-        }
-        rangeGroup.hidden = false;
-        chartStatus.hidden = true;
-    }
-</script>
+<th:block th:replace="~{price-history :: chartScripts}"></th:block>
 </body>
 </html>
