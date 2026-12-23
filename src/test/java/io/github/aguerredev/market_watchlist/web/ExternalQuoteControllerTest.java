@@ -93,6 +93,10 @@ class ExternalQuoteControllerTest {
                 .andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString();
         var document = Jsoup.parse(page);
+        assertEquals(List.of("quote-name", "price-history-title", "period-returns-title",
+                        "weekly-averages-title", "closing-range-title", "quote-analysis-title"),
+                document.select("main h1, main h2, main h3").eachAttr("id"));
+        assertEquals("#quote-url-form", document.selectFirst("header.quote-analysis-summary a[href^=#]").attr("href"));
         var rows = document.select("section[aria-labelledby=period-returns-title] dl > div");
         var ranges = document.select("#chart-ranges button");
 

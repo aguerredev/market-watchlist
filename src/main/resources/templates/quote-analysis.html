@@ -10,9 +10,108 @@
 <body>
 <header th:replace="~{site-header :: navigation('/quote-analysis', null)}"></header>
 
-<main class="page-width factsheet-page">
-    <section class="panel" aria-labelledby="quote-analysis-title">
-        <h1 id="quote-analysis-title" th:text="#{quote-analysis.title}">Analyze a quote</h1>
+<main class="page-width quote-analysis-page">
+    <article class="quote-analysis-result" th:if="${quote != null}" aria-labelledby="quote-name">
+        <header class="panel quote-analysis-summary">
+            <div class="quote-analysis-heading">
+                <div>
+                    <p class="quote-identity" th:if="${savedSymbol != null}" th:text="${savedSymbol}"></p>
+                    <h1 id="quote-name" th:text="${quote.name()}"></h1>
+                    <dl class="quote-metrics">
+                        <div>
+                            <dt th:text="#{home.latest-close}">Latest close</dt>
+                            <dd class="latest-close" th:text="${latestClose}"></dd>
+                        </div>
+                        <div>
+                            <dt th:text="#{home.closing-date}">Closing date</dt>
+                            <dd th:text="${latestDate}"></dd>
+                        </div>
+                    </dl>
+                </div>
+
+                <div class="quote-analysis-actions">
+                    <form method="post" th:action="@{/factsheets}">
+                        <input type="hidden" name="url" th:value="${quote.source().toString()}">
+                        <button type="submit" class="button button--secondary"
+                                th:text="#{quote-analysis.explain-etf}">Explain this ETF</button>
+                    </form>
+                    <a class="button button--secondary" href="#quote-url-form"
+                       th:text="#{quote-analysis.change-url}">Analyze another URL</a>
+                </div>
+            </div>
+
+            <form class="factsheet-form quote-listing-form" th:if="${switchableListings != null}"
+                  method="post" th:action="@{/quote-analysis/listing}">
+                <label for="switch-listing" th:text="#{quote-analysis.saved-select}">Saved listing</label>
+                <input type="hidden" name="url" th:value="${quote.source().toString()}">
+                <div class="factsheet-form-controls">
+                    <select id="switch-listing" name="listing">
+                        <option th:each="listing : ${switchableListings}"
+                                th:value="${listing.providerSymbol()}"
+                                th:selected="${listing.providerSymbol() == savedSymbol}"
+                                th:text="|${listing.ticker()} · ${listing.exchange()} · ${listing.currency().currencyCode}|"></option>
+                    </select>
+                    <button type="submit" class="button button--primary"
+                            th:text="#{quote-analysis.saved-switch}">Switch listing</button>
+                </div>
+            </form>
+            <p class="status-message" th:if="${quoteError != null}" role="alert"
+               th:text="${#messages.msg(quoteError)}"></p>
+
+            <div class="quote-analysis-source">
+                <p class="indicator-meta" th:if="${savedSymbol == null}"
+                   th:text="#{quote-analysis.history(${quote.closes().size()}, ${currency})}"></p>
+                <p class="indicator-meta" th:if="${savedSymbol != null}"
+                   th:text="#{quote-analysis.saved-history(${quote.closes().size()}, ${currency})}"></p>
+                <a class="indicator-meta" th:href="${quote.source().toString()}"
+                   th:text="#{quote-analysis.source}">Open source page</a>
+            </div>
+            <p class="indicator-description" th:if="${savedSymbol != null}"
+               th:text="#{quote-analysis.saved-source(${savedSymbol})}"></p>
+            <p class="indicator-description" th:if="${quote.extendedHistory()}"
+               th:text="#{quote-analysis.history-extended}"></p>
+            <p class="indicator-description" th:if="${savedSymbol == null and !quote.extendedHistory()}"
+               th:text="#{quote-analysis.history-scope}"></p>
+        </header>
+
+        <th:block th:replace="~{price-history :: chart}"></th:block>
+        <section class="panel" aria-labelledby="period-returns-title">
+            <h3 id="period-returns-title" th:text="#{quote-analysis.returns-title}">Price return and drawdown by period</h3>
+            <dl class="factsheet-fields quote-performance-grid">
+                <div th:each="period : ${periodPerformance}">
+                    <dt th:text="${#messages.msg('home.chart-range-' + period.chartRange().key())}"></dt>
+                    <th:block th:if="${period.formattedReturn() != null}">
+                        <dd class="factsheet-value" th:text="${period.formattedReturn()}"></dd>
+                        <dd class="indicator-meta"
+                            th:text="#{quote-analysis.returns-dates(${period.startDate()}, ${period.endDate()})}"></dd>
+                        <dd class="factsheet-value"
+                            th:text="#{quote-analysis.drawdown-label(${period.drawdown().formattedChange()})}"></dd>
+                        <dd class="indicator-meta" th:if="${period.drawdown().peakDate() != null}"
+                            th:text="#{quote-analysis.drawdown-dates(${period.drawdown().peakDate()}, ${period.drawdown().troughDate()})}"></dd>
+                        <dd class="indicator-meta" th:unless="${period.drawdown().peakDate() != null}"
+                            th:text="#{quote-analysis.drawdown-none}"></dd>
+                    </th:block>
+                    <dd class="indicator-description" th:unless="${period.formattedReturn() != null}"
+                        th:text="#{quote-analysis.returns-insufficient}"></dd>
+                </div>
+            </dl>
+            <details class="quote-performance-help">
+                <summary th:text="#{quote-analysis.returns-method}">How to read return and drawdown</summary>
+                <p class="indicator-description" th:text="#{quote-analysis.returns-description}"></p>
+                <p class="indicator-description" th:text="#{quote-analysis.drawdown-description}"></p>
+            </details>
+        </section>
+
+        <div class="quote-analysis-indicators">
+            <th:block th:replace="~{price-history :: weekly}"></th:block>
+            <th:block th:replace="~{price-history :: closingRange}"></th:block>
+        </div>
+    </article>
+
+    <section id="quote-url-form" class="panel" aria-labelledby="quote-analysis-title">
+        <h1 id="quote-analysis-title" th:if="${quote == null}" th:text="#{quote-analysis.title}">Analyze a quote</h1>
+        <h2 id="quote-analysis-title" th:if="${quote != null}"
+            th:text="#{quote-analysis.change-url}">Analyze another URL</h2>
         <form class="factsheet-form" method="post" th:action="@{/quote-analysis}">
             <label for="quote-analysis-url" th:text="#{quote-analysis.url}">Price page URL</label>
             <p id="quote-analysis-hint" class="indicator-description" th:text="#{quote-analysis.hint}"></p>
@@ -25,7 +124,7 @@
             </div>
         </form>
 
-        <p class="status-message" th:if="${quoteError != null}" role="alert"
+        <p class="status-message" th:if="${quote == null and quoteError != null}" role="alert"
            th:text="${#messages.msg(quoteError)}"></p>
         <div class="factsheet-form-controls"
              th:if="${(missingListingIsin != null or listingToImport != null)
@@ -55,82 +154,6 @@
         </form>
     </section>
 
-    <article th:if="${quote != null}" aria-labelledby="quote-name">
-        <header class="panel">
-            <h2 id="quote-name" th:text="${quote.name()}"></h2>
-            <p class="indicator-meta" th:if="${savedSymbol == null}"
-               th:text="#{quote-analysis.history(${quote.closes().size()}, ${currency})}"></p>
-            <p class="indicator-meta" th:if="${savedSymbol != null}"
-               th:text="#{quote-analysis.saved-history(${quote.closes().size()}, ${currency})}"></p>
-            <p class="indicator-description" th:if="${savedSymbol != null}"
-               th:text="#{quote-analysis.saved-source(${savedSymbol})}"></p>
-            <form class="factsheet-form" th:if="${switchableListings != null}"
-                  method="post" th:action="@{/quote-analysis/listing}">
-                <label for="switch-listing" th:text="#{quote-analysis.saved-select}">Saved listing</label>
-                <input type="hidden" name="url" th:value="${quote.source().toString()}">
-                <div class="factsheet-form-controls">
-                    <select id="switch-listing" name="listing">
-                        <option th:each="listing : ${switchableListings}"
-                                th:value="${listing.providerSymbol()}"
-                                th:selected="${listing.providerSymbol() == savedSymbol}"
-                                th:text="|${listing.ticker()} · ${listing.exchange()} · ${listing.currency().currencyCode}|"></option>
-                    </select>
-                    <button type="submit" class="button button--primary"
-                            th:text="#{quote-analysis.saved-switch}">Switch listing</button>
-                </div>
-            </form>
-            <p class="indicator-description" th:if="${quote.extendedHistory()}"
-               th:text="#{quote-analysis.history-extended}"></p>
-            <p class="indicator-description" th:if="${savedSymbol == null and !quote.extendedHistory()}"
-               th:text="#{quote-analysis.history-scope}"></p>
-            <p class="indicator-meta">
-                <a th:href="${quote.source().toString()}" th:text="#{quote-analysis.source}">Open source page</a>
-            </p>
-            <form class="factsheet-form" method="post" th:action="@{/factsheets}">
-                <input type="hidden" name="url" th:value="${quote.source().toString()}">
-                <button type="submit" class="button button--secondary"
-                        th:text="#{quote-analysis.explain-etf}">Explain this ETF</button>
-            </form>
-
-            <dl class="factsheet-fields">
-                <div>
-                    <dt th:text="#{home.latest-close}">Latest close</dt>
-                    <dd class="factsheet-value" th:text="${latestClose}"></dd>
-                </div>
-                <div>
-                    <dt th:text="#{home.closing-date}">Closing date</dt>
-                    <dd th:text="${latestDate}"></dd>
-                </div>
-            </dl>
-        </header>
-        <section class="panel" aria-labelledby="period-returns-title">
-            <h3 id="period-returns-title" th:text="#{quote-analysis.returns-title}">Price return and drawdown by period</h3>
-            <p class="indicator-description" th:text="#{quote-analysis.returns-description}"></p>
-            <p class="indicator-description" th:text="#{quote-analysis.drawdown-description}"></p>
-            <dl class="factsheet-fields">
-                <div th:each="period : ${periodPerformance}">
-                    <dt th:text="${#messages.msg('home.chart-range-' + period.chartRange().key())}"></dt>
-                    <th:block th:if="${period.formattedReturn() != null}">
-                        <dd class="factsheet-value" th:text="${period.formattedReturn()}"></dd>
-                        <dd class="indicator-meta"
-                            th:text="#{quote-analysis.returns-dates(${period.startDate()}, ${period.endDate()})}"></dd>
-                        <dd class="factsheet-value"
-                            th:text="#{quote-analysis.drawdown-label(${period.drawdown().formattedChange()})}"></dd>
-                        <dd class="indicator-meta" th:if="${period.drawdown().peakDate() != null}"
-                            th:text="#{quote-analysis.drawdown-dates(${period.drawdown().peakDate()}, ${period.drawdown().troughDate()})}"></dd>
-                        <dd class="indicator-meta" th:unless="${period.drawdown().peakDate() != null}"
-                            th:text="#{quote-analysis.drawdown-none}"></dd>
-                    </th:block>
-                    <dd class="indicator-description" th:unless="${period.formattedReturn() != null}"
-                        th:text="#{quote-analysis.returns-insufficient}"></dd>
-                </div>
-            </dl>
-        </section>
-
-        <th:block th:replace="~{price-history :: chart}"></th:block>
-        <th:block th:replace="~{price-history :: closingRange}"></th:block>
-        <th:block th:replace="~{price-history :: weekly}"></th:block>
-    </article>
 </main>
 <th:block th:replace="~{price-history :: chartScripts}"></th:block>
 </body>
