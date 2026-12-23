@@ -1,58 +1,19 @@
 # Market Watchlist
 
-Market Watchlist is a web app for tracking stocks and ETFs. It shows
-price history, daily changes, and moving averages with explanations of
-what they suggest about recent price action.
+Market Watchlist is a Spring Boot web app for following ETFs and understanding
+their prices and fund facts. It combines a watchlist, an ETF explainer, and
+quote analysis. The UI is available in English and Spanish.
 
-## Version 0.2.0
+## Version 0.3.0
 
-This release adds ETF discovery through EODHD, incremental and scheduled
-closing-price refreshes, weekly moving averages, and a redesigned dashboard.
-Search by name, ticker, or ISIN and select the listing with the exchange
-and trading currency you want to follow.
-
-The demo includes two sample ETF quotes, `DEMO` (Xetra, EUR) and `DEMO2`
-(NYSE Arca, USD). Select a saved listing to see its closing date, latest
-close, price history, and available indicators. The chart and indicators
-use the same series. Daily change requires two closes, the simple moving
-average requires three, and the comparison with the previous average
-requires four.
-
-A close above a rising average gives a bullish reading. A close below a
-falling average gives a bearish reading. Opposing directions give a mixed
-reading. A flat average or a close that matches the average gives a neutral
-reading at the displayed price precision.
-
-Imported listings also show 10-week and 40-week simple moving averages. Each
-uses the last stored close in each of the most recent consecutive completed
-weeks. Calendar weeks start on Monday in UTC. The current week is excluded,
-and a missing week breaks the series. The page shows the latest weekly close
-used, the percentage distance of the latest daily close from each average,
-and a trend reading once a previous weekly average is available. The average
-requires 10 or 40 weekly closes, and the trend requires 11 or 41.
-
-The watchlist layout shows the latest close, daily change, and closing date
-above the chart. The chart keeps dates sparse and shows a closing price
-when you hover or tap. Select **1 month**, **3 months**, or **1 year** to
-change the visible history. The 1-year range is selected by default. Dates
-are relative to the latest stored close, and range changes use the data
-already on the page. Indicators continue to use their full input history.
-Enable either moving average above the chart to overlay it. Each line
-updates on the last stored close of a completed week, carries that value
-forward until the next completed weekly close, and leaves gaps when there
-is insufficient consecutive history. Changing the visible range preserves
-the selected overlays and their values.
-Weekly indicators are shown side by side on wider
-screens and stacked on narrow screens.
-
-The 52-week closing range uses stored daily closes from 52 weeks before the
-latest stored close through that close, inclusive. It shows the lowest close,
-highest close, and the latest close's position between them. The displayed
-dates identify the observations used, and the page marks shorter stored
-history as partial. The range is based on closing prices.
-
-Use the language links to switch between English and Spanish. The browser
-remembers the selected language and keeps the selected listing open.
+- Explain ETF facts from Vanguard and iShares product pages, including the
+  benchmark, ongoing charges, dividend policy, and portfolio information
+  when available.
+- Analyze closing prices with a chart, 10- and 40-week moving averages,
+  a 52-week range, price returns, and maximum drawdowns.
+- Use saved PostgreSQL prices for iShares listings. Register and import a
+  matching listing from the analysis and return to it after the import.
+- Switch between saved listings for the same ETF without another EODHD request.
 
 ## Run locally
 
@@ -72,76 +33,82 @@ from every page. With the PostgreSQL and EODHD profiles active, it also links
 to ETF search and price imports. Language changes keep the current page and
 selected listing.
 
+1. In [Explain an ETF](http://localhost:8080/factsheets), paste the
+   [iShares Core MSCI World UCITS ETF product URL](https://www.ishares.com/uk/individual/en/products/251882/ishares-msci-world-ucits-etf-acc-fund).
+   The explainer shows the benchmark, expenses, dividend policy, and other
+   fields read from the issuer page.
+2. In [Analyze a quote](http://localhost:8080/quote-analysis), paste the
+   [Vanguard S&P 500 UCITS ETF product URL](https://global.vanguard.com/de-de/investment-products/etf/equities/9694/sp-500-ucits-etf-usd-accumulating).
+   Choose a chart range and try the moving-average overlays. The issuer page
+   and Chart.js require internet access. This walkthrough uses no EODHD token.
+
 ## Explain an ETF
 
-Open **Explain an ETF** and paste a public product URL from Vanguard UK
-Professional, Vanguard Germany, or iShares UK. For example, use the
-[Vanguard S&P 500 UCITS ETF page](https://www.vanguard.co.uk/professional/product/etf/equity/9694/IE00BFMXXD54)
-or the [iShares Core MSCI World UCITS ETF page](https://www.ishares.com/uk/individual/en/products/251882/ishares-msci-world-ucits-etf-acc-fund).
-The iShares reader uses published structured fund data and the Key Facts
-table. Its available fields include the benchmark, TER, distribution policy,
-replication method, and base currency. The quote analysis action can also use saved closing prices for an iShares
-listing when PostgreSQL is active. The app matches the issuer's published
-ticker, exchange, and trading currency to a registered listing, such as
-EUNL on Xetra in EUR. When more than one matches, choose the listing to
-analyze. With the PostgreSQL and EODHD profiles active, Quote Analysis
-links to ETF search with the ISIN prefilled when no listing matches, or to
-price imports with the matching listing selected when its history is empty.
-Opening either page makes no EODHD request. When you add a matching listing
-from that search, the app opens its price import page. A successful import
-returns to the original quote analysis and uses the saved closes of the same
-listing. If an import fails, the import page keeps the setup so you can retry.
-When several matching listings have saved closes, switch between them from
-the analysis page. The chart and indicators use the selected listing's
-own history and trading currency, with no new provider calls.
+The explainer accepts public product pages from Vanguard UK Professional,
+Vanguard Germany, and iShares UK. It displays the fund name, ISIN, benchmark,
+replication method, base and trading currencies, ongoing charges, dividend
+policy, and hedging when the source provides those fields. It explains
+recognized benchmarks and return conventions, and links to the original page.
 
-The app reads the fund name, ISIN, benchmark, replication method, base
-currency, trading currencies, published ongoing charges, and dividend policy
-when the page provides them. The explainer shows currency hedging when the
-issuer identifies it in the share-class name. When the issuer publishes dated
-holdings weights, the explainer adds the weights of up to ten of the largest
-listed positions and shows the count and snapshot date. The number describes
-positions as published, so separate share classes can count as separate positions.
-When the issuer provides a dated allocation for the full fund, the explainer
-shows up to five of its largest geographic weights and their snapshot date.
-It displays country labels as published by the issuer.
-Explanations are available
-in English and Spanish, with a link back to the original page. Missing
-values are marked as unavailable. The ETF explainer fetches the issuer page and uses its published benchmark
-name to explain recognized indices and return conventions. It works alongside
-EODHD search and imports with both profiles, and it also works independently
-of EODHD and PostgreSQL in demo mode.
+The concentration figure adds the published weights of up to ten of the
+largest positions and shows the number of positions and snapshot date.
+Separate share classes can count as separate positions. When the issuer
+provides a dated country breakdown for the full fund, the explainer shows
+up to five of its largest geographic weights. Missing fields are marked as
+unavailable.
 
 ## Analyze a quote from a URL
 
-Open **Analyze a quote** and paste a public Vanguard UK Professional or
-Vanguard Germany ETF product page, such as the VUAA page linked above.
-The app reads the dated **Market price** column and its trading currency
-from the historical prices table. A result in either view can open the other
-view with the same product URL. Quote Analysis then requests the extended market price
-series used by the issuer site. It uses that series when exactly one listing
-matches the currency, dates, and closing prices from the page. If the extended
-data is unavailable or the match is ambiguous, the app keeps the public table.
-The page displays the latest close, a chart, and the 10- and 40-week moving
-averages when enough consecutive completed weeks are available. A short
-table still produces a chart and shows how many weeks are available.
-The 52-week closing range shows the highest and lowest closes within the
-window, the dates covered, and the latest close's position between those
-endpoints. That position expresses distance through the range. When there
-are fewer than 52 weeks of available prices, the range uses the shorter history.
+**Vanguard.** Paste a supported product page. The app reads the dated
+**Market price** column and its trading currency. It uses the issuer's
+extended history when a single listing matches the dates, prices, and
+currency in the table. The table supplies the shorter series if the
+extended history is unavailable or the match is ambiguous. This works
+without PostgreSQL or EODHD.
 
-Price returns for 1 month, 3 months, and 1 year compare the latest close
-with the last available close on or before each period's start date. The
-page shows both closing dates and marks periods with insufficient history.
-Price return excludes cash distributions. The same three periods show
-maximum drawdown, the largest percentage drop from a closing high to a later
-close in that window. The page shows the peak and trough dates when a drop
-occurred. Selecting a chart range starts at the same close used for its
-period return and marks the peak and trough when that period had a drawdown.
+**iShares.** Start with the same product URL you used for the explainer.
+Quote Analysis matches the issuer's ticker, exchange, and trading currency to
+a saved listing, such as **EUNL.XETRA** for iShares Core MSCI World. If you
+have also saved and imported **IWDA.AS**, you can switch between those
+listings in the analysis. Each chart uses the selected listing's own
+closes and currency.
 
-The analysis stays in the user session and runs without PostgreSQL or
-EODHD. The source determines the history length and the currency, so the same
-fund can show a different listing currency on the two supported sites.
+To set up an iShares listing, run with [PostgreSQL and EODHD](#import-real-closing-prices).
+If the app finds no matching listing, use **Find this ETF by ISIN** to open
+search with the ISIN prefilled. Register a matching result, then import its
+closing prices. If the listing already exists, **Open price imports** goes
+directly to that listing. After a successful import, the app returns to the
+original analysis. Opening these links and switching between saved listings
+uses no EODHD calls. Searches and imports run when submitted.
+
+## Price indicators
+
+- **Daily change and short moving average.** The watchlist needs two closes
+  for daily change, three for the 3-session average, and four to compare the
+  latest average with the previous one.
+- **Weekly moving averages.** The 10- and 40-week averages use the last
+  available close from each consecutive completed week, starting on Monday
+  in UTC. A missing week breaks the series. A trend reading requires one
+  extra week to compare the current average with the previous one. A close
+  above a rising average suggests bullish price action. A close below a
+  falling average suggests bearish price action. Opposing directions give a
+  mixed reading. A flat average or an equal close gives a neutral reading
+  at the displayed precision.
+- **52-week closing range.** The range shows the highest and lowest closes
+  within 52 weeks of the latest close and the latest close's position between
+  those values. The page shows the dates used and labels shorter histories.
+- **Period returns and drawdowns.** Quote Analysis evaluates 1 month,
+  3 months, and 1 year. Price return compares the latest close with the last
+  available close on or before the start date and excludes cash
+  distributions. Maximum drawdown is the largest drop between an earlier
+  closing high and a later close within the period. The chart marks those
+  dates when a drawdown occurred.
+
+The chart defaults to **1 year**. Each range is anchored on the latest
+close. Range changes reuse the data already on the page and preserve the
+selected overlays. Weekly overlays update on the last available close of a
+completed week, carry that average forward to the next weekly close, and
+leave gaps when history is insufficient.
 
 ## Run with PostgreSQL
 
@@ -152,9 +119,8 @@ docker compose up -d --wait
 ./mvnw spring-boot:run -Dspring-boot.run.profiles=postgres
 ```
 
-Flyway creates the tables and loads the sample closing prices. The
-watchlist is shared by browsers connected to the same database and
-starts empty on a fresh database.
+Flyway creates the tables. The live watchlist is shared by browsers
+connected to the same database and starts empty on a fresh database.
 
 Use **Available quotes** to add a stored listing. The watchlist reads imported
 prices from PostgreSQL, so opening the chart uses no EODHD calls and requires
@@ -248,7 +214,9 @@ docker compose up -d --wait
 The EODHD client tests simulate HTTP responses. The import service tests
 cover repeat submissions, independent listings, retries, and the shared
 daily limit. The home controller tests cover listing selection and the
-values available with zero to four closing prices.
+values available with zero to four closing prices. Quote analysis tests
+cover issuer parsing, range calculations, and the saved-listing setup and
+switching flows.
 
 ## Architecture
 
@@ -262,6 +230,9 @@ flowchart LR
 
     subgraph App[Spring Boot application]
         Home[Watchlist controller]
+        Factsheets[ETF explainer]
+        QuoteAnalysis[Quote analysis]
+        IssuerReaders[Issuer page readers]
         Views[Thymeleaf templates]
         SampleCatalog[Sample listings]
         ImportCatalog[Import listing catalog]
@@ -278,8 +249,19 @@ flowchart LR
 
     DB[(PostgreSQL)]
     EODHD[EODHD API]
+    Issuers[Vanguard and iShares]
 
     Browser -->|View and edit watchlist| Home
+    Browser -->|Submit product URL| Factsheets
+    Browser -->|Analyze prices| QuoteAnalysis
+    Factsheets --> IssuerReaders
+    Factsheets --> Views
+    QuoteAnalysis --> IssuerReaders
+    QuoteAnalysis --> ImportCatalog
+    QuoteAnalysis --> PriceRepository
+    QuoteAnalysis --> Indicators
+    QuoteAnalysis --> Views
+    IssuerReaders -->|Read issuer facts or history| Issuers
     Browser -->|Search and add ETFs| Search
     Browser -->|Submit import form| ImportController
     Search --> Views
