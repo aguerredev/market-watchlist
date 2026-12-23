@@ -10,9 +10,171 @@
 <body>
 <header th:replace="~{site-header :: navigation('/factsheets', null)}"></header>
 
-<main class="page-width factsheet-page">
-    <section class="panel" aria-labelledby="factsheet-title">
-        <h1 id="factsheet-title" th:text="#{factsheet.title}">Explain an ETF</h1>
+<main class="page-width factsheet-page etf-factsheet-page">
+    <article class="factsheet-result" th:if="${factsheet != null}" aria-labelledby="fund-name">
+        <header class="panel factsheet-summary">
+            <h1 id="fund-name" th:text="${factsheet.name()}"></h1>
+            <div class="factsheet-summary-actions">
+                <form method="post" th:action="@{/quote-analysis}">
+                    <input type="hidden" name="url" th:value="${factsheet.source().toString()}">
+                    <button type="submit" class="button button--primary"
+                            th:text="#{factsheet.analyze-quote}">Analyze this quote</button>
+                </form>
+                <a class="button button--secondary" href="#factsheet-url-form"
+                   th:text="#{factsheet.change-url}">Explain another ETF</a>
+                <a class="indicator-meta" th:href="${factsheet.source().toString()}"
+                   th:text="#{factsheet.source}">View the original product page</a>
+            </div>
+            <p class="status-message" th:if="${factsheetError != null}" role="alert"
+               th:text="${#messages.msg(factsheetError)}"></p>
+        </header>
+
+        <section class="panel" aria-labelledby="factsheet-fund-title">
+            <h2 id="factsheet-fund-title" th:text="#{factsheet.section-fund}">Fund and benchmark</h2>
+            <dl class="factsheet-fields factsheet-section-fields">
+                <div>
+                    <dt th:text="#{factsheet.benchmark}">Benchmark index</dt>
+                    <dd class="factsheet-value"
+                        th:text="${benchmark != null ? benchmark : #messages.msg('factsheet.missing')}"></dd>
+                </div>
+                <div>
+                    <dt th:text="#{factsheet.replication}">Replication method</dt>
+                    <dd class="factsheet-value" th:text="${#messages.msg('factsheet.replication-' + replication)}"></dd>
+                </div>
+                <div>
+                    <dt th:text="#{factsheet.isin}">ISIN</dt>
+                    <dd class="factsheet-value" th:text="${factsheet.isin()}"></dd>
+                </div>
+            </dl>
+            <details class="factsheet-help">
+                <summary th:text="#{factsheet.section-fund-help}">What the fund details mean</summary>
+                <dl>
+                    <div>
+                        <dt th:text="#{factsheet.benchmark}">Benchmark index</dt>
+                        <dd class="indicator-description" th:unless="${factsheet.tracksSp500()}"
+                            th:text="#{factsheet.benchmark-description}"></dd>
+                        <dd class="indicator-description" th:if="${factsheet.tracksSp500()}"
+                            th:text="#{factsheet.benchmark-sp500}"></dd>
+                        <dd class="indicator-description" th:if="${factsheet.usesNetTotalReturn()}"
+                            th:text="#{factsheet.benchmark-net-return}"></dd>
+                        <dd class="indicator-description" th:if="${factsheet.tracksSp500()}"
+                            th:text="#{factsheet.benchmark-etf-context}"></dd>
+                    </div>
+                    <div>
+                        <dt th:text="#{factsheet.replication}">Replication method</dt>
+                        <dd class="indicator-description" th:text="${#messages.msg('factsheet.replication-' + replication + '-description')}"></dd>
+                    </div>
+                    <div>
+                        <dt th:text="#{factsheet.isin}">ISIN</dt>
+                        <dd class="indicator-description" th:text="#{factsheet.isin-description}"></dd>
+                    </div>
+                </dl>
+            </details>
+        </section>
+
+        <section class="panel" aria-labelledby="factsheet-costs-title">
+            <h2 id="factsheet-costs-title" th:text="#{factsheet.section-costs}">Costs, dividends, and currencies</h2>
+            <dl class="factsheet-fields factsheet-section-fields">
+                <div>
+                    <dt th:text="#{factsheet.charges}">Ongoing charges</dt>
+                    <dd class="factsheet-value" th:text="${charge != null ? charge : #messages.msg('factsheet.missing')}"></dd>
+                </div>
+                <div>
+                    <dt th:text="#{factsheet.distribution}">Dividend policy</dt>
+                    <dd class="factsheet-value" th:text="${#messages.msg('factsheet.distribution-' + distribution)}"></dd>
+                </div>
+                <div>
+                    <dt th:text="#{factsheet.base-currency}">Base currency</dt>
+                    <dd class="factsheet-value" th:text="${factsheet.baseCurrency().orElse(#messages.msg('factsheet.missing'))}"></dd>
+                </div>
+                <div>
+                    <dt th:text="#{factsheet.trading-currencies}">Trading currencies</dt>
+                    <dd class="factsheet-value" th:text="${factsheet.tradingCurrencies().isEmpty() ? #messages.msg('factsheet.missing') : #strings.listJoin(factsheet.tradingCurrencies(), ', ')}"></dd>
+                </div>
+                <div>
+                    <dt th:text="#{factsheet.hedge}">Currency hedging</dt>
+                    <dd class="factsheet-value" th:text="${#messages.msg('factsheet.hedge-' + hedge)}"></dd>
+                </div>
+            </dl>
+            <details class="factsheet-help">
+                <summary th:text="#{factsheet.section-costs-help}">What the costs, dividends, and currencies mean</summary>
+                <dl>
+                    <div>
+                        <dt th:text="#{factsheet.charges}">Ongoing charges</dt>
+                        <dd class="indicator-description" th:text="#{factsheet.charges-description}"></dd>
+                    </div>
+                    <div>
+                        <dt th:text="#{factsheet.distribution}">Dividend policy</dt>
+                        <dd class="indicator-description"
+                            th:text="${#messages.msg('factsheet.distribution-' + distribution + '-description')}"></dd>
+                    </div>
+                    <div>
+                        <dt th:text="#{factsheet.base-currency}">Base currency</dt>
+                        <dd class="indicator-description" th:text="#{factsheet.base-currency-description}"></dd>
+                    </div>
+                    <div>
+                        <dt th:text="#{factsheet.trading-currencies}">Trading currencies</dt>
+                        <dd class="indicator-description" th:text="#{factsheet.trading-currencies-description}"></dd>
+                    </div>
+                    <div>
+                        <dt th:text="#{factsheet.hedge}">Currency hedging</dt>
+                        <dd class="indicator-description" th:text="${#messages.msg('factsheet.hedge-' + hedge + '-description')}"></dd>
+                    </div>
+                </dl>
+            </details>
+        </section>
+
+        <section class="panel" aria-labelledby="factsheet-portfolio-title">
+            <h2 id="factsheet-portfolio-title" th:text="#{factsheet.section-portfolio}">Portfolio exposure</h2>
+            <dl class="factsheet-fields factsheet-section-fields">
+                <div>
+                    <dt th:text="#{factsheet.concentration}">Portfolio concentration</dt>
+                    <dd class="factsheet-value" th:if="${holdingsWeight != null}"
+                        th:text="#{factsheet.concentration-value(${holdingsCount}, ${holdingsWeight})}"></dd>
+                    <dd class="indicator-meta" th:if="${holdingsDate != null}"
+                        th:text="#{factsheet.concentration-as-of(${holdingsDate})}"></dd>
+                    <dd class="indicator-description" th:unless="${holdingsWeight != null}"
+                        th:text="#{factsheet.concentration-unavailable}"></dd>
+                </div>
+                <div>
+                    <dt th:text="#{factsheet.countries}">Country allocation</dt>
+                    <dd class="indicator-meta" th:if="${countryAllocationDate != null}"
+                        th:text="#{factsheet.countries-as-of(${countryAllocationDate})}"></dd>
+                    <dd th:if="${countryWeights != null}">
+                        <ul class="factsheet-country-list">
+                            <li th:each="country : ${countryWeights}">
+                                <span th:text="${country.name()}"></span>
+                                <strong th:text="${country.weight()}"></strong>
+                            </li>
+                        </ul>
+                    </dd>
+                    <dd class="indicator-description" th:unless="${countryWeights != null}"
+                        th:text="#{factsheet.countries-unavailable}"></dd>
+                </div>
+            </dl>
+            <details class="factsheet-help" th:if="${holdingsWeight != null or countryWeights != null}">
+                <summary th:text="#{factsheet.section-portfolio-help}">How to read the portfolio figures</summary>
+                <dl>
+                    <div th:if="${holdingsWeight != null}">
+                        <dt th:text="#{factsheet.concentration}">Portfolio concentration</dt>
+                        <dd class="indicator-description" th:if="${holdingsWeight != null}"
+                            th:text="#{factsheet.concentration-description}"></dd>
+                    </div>
+                    <div th:if="${countryWeights != null}">
+                        <dt th:text="#{factsheet.countries}">Country allocation</dt>
+                        <dd class="indicator-description" th:if="${countryWeights != null}"
+                            th:text="#{factsheet.countries-description}"></dd>
+                        <dd class="indicator-description" th:if="${countryWeights != null}" th:text="#{factsheet.countries-limit}"></dd>
+                    </div>
+                </dl>
+            </details>
+        </section>
+    </article>
+
+    <section id="factsheet-url-form" class="panel" aria-labelledby="factsheet-title">
+        <h1 id="factsheet-title" th:if="${factsheet == null}" th:text="#{factsheet.title}">Explain an ETF</h1>
+        <h2 id="factsheet-title" th:if="${factsheet != null}"
+            th:text="#{factsheet.change-url}">Explain another ETF</h2>
         <form class="factsheet-form" method="post" th:action="@{/factsheets}">
             <label for="factsheet-url" th:text="#{factsheet.url}">ETF product page URL</label>
             <p id="factsheet-hint" class="indicator-description" th:text="#{factsheet.hint}"></p>
@@ -25,104 +187,9 @@
             </div>
         </form>
 
-        <p class="status-message" th:if="${factsheetError != null}" role="alert"
+        <p class="status-message" th:if="${factsheet == null and factsheetError != null}" role="alert"
            th:text="${#messages.msg(factsheetError)}"></p>
     </section>
-
-    <article class="panel" th:if="${factsheet != null}" aria-labelledby="fund-name">
-        <h2 id="fund-name" th:text="${factsheet.name()}"></h2>
-        <p class="indicator-meta">
-            <a th:href="${factsheet.source().toString()}" th:text="#{factsheet.source}">View the original product page</a>
-        </p>
-
-        <form class="factsheet-form" method="post" th:action="@{/quote-analysis}">
-            <input type="hidden" name="url" th:value="${factsheet.source().toString()}">
-            <button type="submit" class="button button--secondary"
-                    th:text="#{factsheet.analyze-quote}">Analyze this quote</button>
-        </form>
-
-        <dl class="factsheet-fields">
-            <div>
-                <dt th:text="#{factsheet.isin}">ISIN</dt>
-                <dd class="factsheet-value" th:text="${factsheet.isin()}"></dd>
-                <dd class="indicator-description" th:text="#{factsheet.isin-description}"></dd>
-            </div>
-            <div>
-                <dt th:text="#{factsheet.benchmark}">Benchmark index</dt>
-                <dd class="factsheet-value"
-                    th:text="${benchmark != null ? benchmark : #messages.msg('factsheet.missing')}"></dd>
-                <dd class="indicator-description" th:unless="${factsheet.tracksSp500()}"
-                    th:text="#{factsheet.benchmark-description}"></dd>
-                <dd class="indicator-description" th:if="${factsheet.tracksSp500()}"
-                    th:text="#{factsheet.benchmark-sp500}"></dd>
-                <dd class="indicator-description" th:if="${factsheet.usesNetTotalReturn()}"
-                    th:text="#{factsheet.benchmark-net-return}"></dd>
-                <dd class="indicator-description" th:if="${factsheet.tracksSp500()}"
-                    th:text="#{factsheet.benchmark-etf-context}"></dd>
-            </div>
-            <div>
-                <dt th:text="#{factsheet.replication}">Replication method</dt>
-                <dd class="factsheet-value" th:text="${#messages.msg('factsheet.replication-' + replication)}"></dd>
-                <dd class="indicator-description" th:text="${#messages.msg('factsheet.replication-' + replication + '-description')}"></dd>
-            </div>
-            <div>
-                <dt th:text="#{factsheet.base-currency}">Base currency</dt>
-                <dd class="factsheet-value" th:text="${factsheet.baseCurrency().orElse(#messages.msg('factsheet.missing'))}"></dd>
-                <dd class="indicator-description" th:text="#{factsheet.base-currency-description}"></dd>
-            </div>
-            <div>
-                <dt th:text="#{factsheet.trading-currencies}">Trading currencies</dt>
-                <dd class="factsheet-value" th:text="${factsheet.tradingCurrencies().isEmpty() ? #messages.msg('factsheet.missing') : #strings.listJoin(factsheet.tradingCurrencies(), ', ')}"></dd>
-                <dd class="indicator-description" th:text="#{factsheet.trading-currencies-description}"></dd>
-            </div>
-            <div>
-                <dt th:text="#{factsheet.hedge}">Currency hedging</dt>
-                <dd class="factsheet-value" th:text="${#messages.msg('factsheet.hedge-' + hedge)}"></dd>
-                <dd class="indicator-description" th:text="${#messages.msg('factsheet.hedge-' + hedge + '-description')}"></dd>
-            </div>
-            <div>
-                <dt th:text="#{factsheet.charges}">Ongoing charges</dt>
-                <dd class="factsheet-value" th:text="${charge != null ? charge : #messages.msg('factsheet.missing')}"></dd>
-                <dd class="indicator-description" th:text="#{factsheet.charges-description}"></dd>
-            </div>
-            <div>
-                <dt th:text="#{factsheet.distribution}">Dividend policy</dt>
-                <dd class="factsheet-value" th:text="${#messages.msg('factsheet.distribution-' + distribution)}"></dd>
-                <dd class="indicator-description"
-                    th:text="${#messages.msg('factsheet.distribution-' + distribution + '-description')}"></dd>
-            </div>
-            <div>
-                <dt th:text="#{factsheet.concentration}">Portfolio concentration</dt>
-                <dd class="factsheet-value" th:if="${holdingsWeight != null}"
-                    th:text="#{factsheet.concentration-value(${holdingsCount}, ${holdingsWeight})}"></dd>
-                <dd class="indicator-meta" th:if="${holdingsDate != null}"
-                    th:text="#{factsheet.concentration-as-of(${holdingsDate})}"></dd>
-                <dd class="indicator-description" th:if="${holdingsWeight != null}"
-                    th:text="#{factsheet.concentration-description}"></dd>
-                <dd class="indicator-description" th:unless="${holdingsWeight != null}"
-                    th:text="#{factsheet.concentration-unavailable}"></dd>
-            </div>
-            <div>
-                <dt th:text="#{factsheet.countries}">Country allocation</dt>
-                <dd class="indicator-meta" th:if="${countryAllocationDate != null}"
-                    th:text="#{factsheet.countries-as-of(${countryAllocationDate})}"></dd>
-                <dd th:if="${countryWeights != null}">
-                    <ul>
-                        <li th:each="country : ${countryWeights}">
-                            <span th:text="${country.name()}"></span>
-                            <strong th:text="${country.weight()}"></strong>
-                        </li>
-                    </ul>
-                </dd>
-                <dd class="indicator-description" th:if="${countryWeights != null}"
-                    th:text="#{factsheet.countries-description}"></dd>
-                <dd class="indicator-meta" th:if="${countryWeights != null}"
-                    th:text="#{factsheet.countries-limit}"></dd>
-                <dd class="indicator-description" th:unless="${countryWeights != null}"
-                    th:text="#{factsheet.countries-unavailable}"></dd>
-            </div>
-        </dl>
-    </article>
 </main>
 </body>
 </html>
