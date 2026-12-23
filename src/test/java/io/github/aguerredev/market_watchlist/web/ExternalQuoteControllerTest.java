@@ -47,7 +47,7 @@ class ExternalQuoteControllerTest {
         when(reader.read(SOURCE.toString())).thenReturn(Optional.of(new ExternalQuoteHistory(
                 SOURCE, "Sample ETF", Currency.getInstance("GBP"), List.of(
                         new ClosingPrice(LocalDate.of(2020, 1, 2), new BigDecimal("110.00")),
-                        new ClosingPrice(LocalDate.of(2020, 1, 3), new BigDecimal("111.28"))))));
+                        new ClosingPrice(LocalDate.of(2020, 1, 3), new BigDecimal("111.28"))), false)));
 
         mvc.perform(post(ExternalQuoteController.PATH).session(session).param("url", SOURCE.toString()))
                 .andExpect(status().is3xxRedirection())

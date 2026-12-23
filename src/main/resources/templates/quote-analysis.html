@@ -50,7 +50,10 @@
         <header class="panel">
             <h2 id="quote-name" th:text="${quote.name()}"></h2>
             <p class="indicator-meta" th:text="#{quote-analysis.history(${quote.closes().size()}, ${currency})}"></p>
-            <p class="indicator-description" th:text="#{quote-analysis.history-scope}"></p>
+            <p class="indicator-description" th:if="${quote.extendedHistory()}"
+               th:text="#{quote-analysis.history-extended}"></p>
+            <p class="indicator-description" th:unless="${quote.extendedHistory()}"
+               th:text="#{quote-analysis.history-scope}"></p>
             <p class="indicator-meta">
                 <a th:href="${quote.source().toString()}" th:text="#{quote-analysis.source}">Open source page</a>
             </p>

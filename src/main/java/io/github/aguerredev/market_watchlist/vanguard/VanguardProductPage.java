@@ -17,9 +17,9 @@ public final class VanguardProductPage {
     private static final String GLOBAL_HOST = "global.vanguard.com";
     private static final String PRODUCT_SEGMENT = "[A-Za-z0-9-]{1,140}";
     private static final Pattern UK_PATH = Pattern.compile(
-            "/professional/product/etf/equity/[0-9]{1,10}/" + PRODUCT_SEGMENT + "/?");
+            "/professional/product/etf/equity/([0-9]{1,10})/" + PRODUCT_SEGMENT + "/?");
     private static final Pattern GLOBAL_PATH = Pattern.compile(
-            "/de-de/investment-products/etf/equities/[0-9]{1,10}/" + PRODUCT_SEGMENT + "/?");
+            "/de-de/investment-products/etf/equities/([0-9]{1,10})/" + PRODUCT_SEGMENT + "/?");
     private static final int TIMEOUT_MILLIS = 8_000;
     private static final int MAX_URL_LENGTH = 2_048;
     private static final int MAX_HTML_BYTES = 2_000_000;
@@ -37,10 +37,7 @@ public final class VanguardProductPage {
 
     public static Document fetch(URI productPage) throws IOException {
         var source = supportedSource(productPage.toString());
-        var connection = (HttpsURLConnection) source.toURL().openConnection();
-        connection.setInstanceFollowRedirects(false);
-        connection.setConnectTimeout(TIMEOUT_MILLIS);
-        connection.setReadTimeout(TIMEOUT_MILLIS);
+        var connection = openConnection(source);
         connection.setRequestProperty("Accept", "text/html");
 
         try {
@@ -63,6 +60,28 @@ public final class VanguardProductPage {
             connection.disconnect();
         }
     }
+
+    static HttpsURLConnection openConnection(URI source) throws IOException {
+        var connection = (HttpsURLConnection) source.toURL().openConnection();
+        connection.setInstanceFollowRedirects(false);
+        connection.setConnectTimeout(TIMEOUT_MILLIS);
+        connection.setReadTimeout(TIMEOUT_MILLIS);
+        return connection;
+    }
+
+    static MarketHistoryRequest marketHistoryRequest(URI productPage) {
+        var source = supportedSource(productPage.toString());
+        var uk = source.getHost().equals(UK_HOST);
+        var path = (uk ? UK_PATH : GLOBAL_PATH).matcher(source.getRawPath());
+        if (!path.matches()) {
+            throw new IllegalArgumentException("The product URL does not identify a Vanguard fund");
+        }
+
+        return new MarketHistoryRequest(
+                URI.create("https://" + source.getHost() + "/gpx/graphql"), uk ? "uk2" : "de7", path.group(1));
+    }
+
+    record MarketHistoryRequest(URI endpoint, String consumerId, String fundId) {}
 
     public static URI supportedSource(String input) {
         if (input.length() > MAX_URL_LENGTH) {
