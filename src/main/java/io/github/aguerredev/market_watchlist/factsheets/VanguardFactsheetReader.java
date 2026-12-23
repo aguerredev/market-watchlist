@@ -17,6 +17,8 @@ import java.util.Optional;
 import java.util.regex.Pattern;
 import javax.net.ssl.HttpsURLConnection;
 
+import io.github.aguerredev.market_watchlist.factsheets.EtfFactsheet.CountryAllocation;
+import io.github.aguerredev.market_watchlist.factsheets.EtfFactsheet.CountryWeight;
 import io.github.aguerredev.market_watchlist.factsheets.EtfFactsheet.CurrencyHedge;
 import io.github.aguerredev.market_watchlist.factsheets.EtfFactsheet.Distribution;
 import io.github.aguerredev.market_watchlist.factsheets.EtfFactsheet.HoldingsConcentration;
@@ -44,6 +46,7 @@ public class VanguardFactsheetReader implements EtfFactsheetReader {
     private static final Pattern HEDGED = Pattern.compile("\\b(?:hedged|w\\u00e4hrungsgesichert)\\b");
     private static final Pattern UNHEDGED = Pattern.compile("\\b(?:unhedged|nicht w\\u00e4hrungsgesichert)\\b");
     private static final int MAX_CONCENTRATION_POSITIONS = 10;
+    private static final int MAX_DISPLAYED_COUNTRIES = 5;
     private static final DateTimeFormatter UK_HOLDINGS_DATE = DateTimeFormatter
             .ofPattern("'As at' d MMM uuuu", Locale.UK).withResolverStyle(ResolverStyle.STRICT);
     private static final DateTimeFormatter GERMAN_HOLDINGS_DATE = DateTimeFormatter
@@ -145,30 +148,18 @@ public class VanguardFactsheetReader implements EtfFactsheetReader {
                 : HEDGED.matcher(lowerName).find() ? CurrencyHedge.HEDGED : CurrencyHedge.UNKNOWN;
 
         return new EtfFactsheet(source, heading, isin, benchmark, ongoingCharge, distribution,
-                replication, baseCurrency, listedCurrencies, hedge, holdingsConcentration(document));
+                replication, baseCurrency, listedCurrencies, hedge, holdingsConcentration(document),
+                countryAllocation(document));
     }
 
     private static Optional<HoldingsConcentration> holdingsConcentration(Document document) {
-        var heading = document.select("europe-core-graph-header h5").stream()
-                .filter(element -> element.text().equalsIgnoreCase("Holdings details")
-                        || element.text().equalsIgnoreCase("Aufschl\u00fcsselung der Positionen"))
-                .findFirst();
-        if (heading.isEmpty()) {
+        var section = portfolioTable(document, "Holdings details", "Aufschl\u00fcsselung der Positionen");
+        if (section.isEmpty()) {
             return Optional.empty();
         }
-
-        var header = heading.orElseThrow().parent();
-        var asOf = holdingsDate(header.select(".as-of-date").text());
-        var table = header.parent().selectFirst("table");
-        if (asOf.isEmpty() || table == null) {
-            return Optional.empty();
-        }
-
-        var columns = table.select("thead th");
-        var weightIndex = columns.stream()
-                .filter(column -> column.text().equalsIgnoreCase("% of market value")
-                        || column.text().equalsIgnoreCase("% der Assets"))
-                .findFirst().map(columns::indexOf).orElse(-1);
+        var snapshot = section.orElseThrow();
+        var table = snapshot.table();
+        var weightIndex = columnIndex(table, "% of market value", "% der Assets");
         if (weightIndex < 0) {
             return Optional.empty();
         }
@@ -187,9 +178,71 @@ public class VanguardFactsheetReader implements EtfFactsheetReader {
         var positionCount = Math.min(weights.size(), MAX_CONCENTRATION_POSITIONS);
         var weight = weights.stream().limit(positionCount).reduce(BigDecimal.ZERO, BigDecimal::add);
         return weight.signum() > 0 && weight.compareTo(BigDecimal.ONE) <= 0
-                ? Optional.of(new HoldingsConcentration(positionCount, weight, asOf.orElseThrow()))
+                ? Optional.of(new HoldingsConcentration(positionCount, weight, snapshot.asOf()))
                 : Optional.empty();
     }
+
+    private static Optional<CountryAllocation> countryAllocation(Document document) {
+        var section = portfolioTable(document, "Market allocation", "Marktallokation");
+        if (section.isEmpty()) {
+            return Optional.empty();
+        }
+        var snapshot = section.orElseThrow();
+        var table = snapshot.table();
+        var countryIndex = columnIndex(table, "Country", "Land");
+        var weightIndex = columnIndex(table, "Fund", "Fonds");
+        if (countryIndex < 0 || weightIndex < 0) {
+            return Optional.empty();
+        }
+
+        var rows = table.select("tbody > tr");
+        var countries = rows.stream()
+                .filter(row -> row.childrenSize() > Math.max(countryIndex, weightIndex))
+                .flatMap(row -> {
+                    var name = row.child(countryIndex).text().strip();
+                    return parsePercent(row.child(weightIndex).text())
+                            .filter(weight -> !name.isBlank() && weight.compareTo(BigDecimal.ONE) <= 0)
+                            .map(weight -> new CountryWeight(name, weight))
+                            .stream();
+                })
+                .toList();
+        if (countries.size() != rows.size()) {
+            return Optional.empty();
+        }
+
+        var largestCountries = countries.stream()
+                .filter(country -> country.weight().signum() > 0)
+                .sorted(Comparator.comparing(CountryWeight::weight).reversed())
+                .limit(MAX_DISPLAYED_COUNTRIES)
+                .toList();
+        return largestCountries.isEmpty() ? Optional.empty()
+                : Optional.of(new CountryAllocation(snapshot.asOf(), largestCountries));
+    }
+
+    private static Optional<PortfolioTable> portfolioTable(Document document, String english, String german) {
+        return document.select("europe-core-graph-header").stream()
+                .filter(header -> {
+                    var heading = header.selectFirst("h5");
+                    return heading != null && (heading.text().equalsIgnoreCase(english)
+                            || heading.text().equalsIgnoreCase(german));
+                })
+                .findFirst()
+                .flatMap(header -> {
+                    var table = header.parent().selectFirst("table");
+                    return table == null ? Optional.empty()
+                            : holdingsDate(header.select(".as-of-date").text())
+                                    .map(asOf -> new PortfolioTable(table, asOf));
+                });
+    }
+
+    private static int columnIndex(Element table, String english, String german) {
+        var columns = table.select("thead th");
+        return columns.stream()
+                .filter(column -> column.text().equalsIgnoreCase(english) || column.text().equalsIgnoreCase(german))
+                .findFirst().map(columns::indexOf).orElse(-1);
+    }
+
+    private record PortfolioTable(Element table, LocalDate asOf) {}
 
     private static Optional<LocalDate> holdingsDate(String value) {
         var formatter = value.startsWith("Per ") ? GERMAN_HOLDINGS_DATE : UK_HOLDINGS_DATE;

@@ -54,6 +54,20 @@ class VanguardFactsheetReaderTest {
                 <p><b>Basisw&auml;hrung:</b><span data-search-id="fund-currency">USD</span></p>
                 <section>
                   <europe-core-graph-header>
+                    <h5>Marktallokation</h5>
+                    <p class="as-of-date">Per 31. Okt. 2026</p>
+                  </europe-core-graph-header>
+                  <table>
+                    <thead><tr><th>Land</th><th>Region</th><th>Vergleichsindex</th><th>Fonds</th></tr></thead>
+                    <tbody>
+                      <tr><th scope="row">Japan</th><td>Asien</td><td>30,00 %</td><td>19,50 %</td></tr>
+                      <tr><th scope="row">USA</th><td>Nordamerika</td><td>70,00 %</td><td>80,50 %</td></tr>
+                      <tr><th scope="row">Andere</th><td>Andere</td><td>–</td><td>0,00 %</td></tr>
+                    </tbody>
+                  </table>
+                </section>
+                <section>
+                  <europe-core-graph-header>
                     <h5>Aufschl&uuml;sselung der Positionen</h5>
                     <p class="as-of-date">Per 30. Nov. 2026</p>
                   </europe-core-graph-header>
@@ -82,6 +96,11 @@ class VanguardFactsheetReaderTest {
         assertEquals(2, concentration.positionCount());
         assertEquals(new BigDecimal("0.177"), concentration.weight());
         assertEquals(LocalDate.of(2026, 11, 30), concentration.asOf());
+        var allocation = factsheet.countryAllocation().orElseThrow();
+        assertEquals(LocalDate.of(2026, 10, 31), allocation.asOf());
+        assertEquals(List.of(
+                new EtfFactsheet.CountryWeight("USA", new BigDecimal("0.8050")),
+                new EtfFactsheet.CountryWeight("Japan", new BigDecimal("0.1950"))), allocation.countries());
         assertTrue(factsheet.tracksSp500());
         assertTrue(factsheet.usesNetTotalReturn());
     }
@@ -97,6 +116,7 @@ class VanguardFactsheetReaderTest {
 
         assertTrue(factsheet.benchmark().isEmpty());
         assertTrue(factsheet.holdingsConcentration().isEmpty());
+        assertTrue(factsheet.countryAllocation().isEmpty());
         assertTrue(factsheet.ongoingCharge().isEmpty());
         assertTrue(factsheet.baseCurrency().isEmpty());
         assertTrue(factsheet.tradingCurrencies().isEmpty());

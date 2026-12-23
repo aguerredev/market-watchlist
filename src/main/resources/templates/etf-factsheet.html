@@ -113,6 +113,25 @@
                 <dd class="indicator-description" th:unless="${holdingsWeight != null}"
                     th:text="#{factsheet.concentration-unavailable}"></dd>
             </div>
+            <div>
+                <dt th:text="#{factsheet.countries}">Country allocation</dt>
+                <dd class="indicator-meta" th:if="${countryAllocationDate != null}"
+                    th:text="#{factsheet.countries-as-of(${countryAllocationDate})}"></dd>
+                <dd th:if="${countryWeights != null}">
+                    <ul>
+                        <li th:each="country : ${countryWeights}">
+                            <span th:text="${country.name()}"></span>
+                            <strong th:text="${country.weight()}"></strong>
+                        </li>
+                    </ul>
+                </dd>
+                <dd class="indicator-description" th:if="${countryWeights != null}"
+                    th:text="#{factsheet.countries-description}"></dd>
+                <dd class="indicator-meta" th:if="${countryWeights != null}"
+                    th:text="#{factsheet.countries-limit}"></dd>
+                <dd class="indicator-description" th:unless="${countryWeights != null}"
+                    th:text="#{factsheet.countries-unavailable}"></dd>
+            </div>
         </dl>
     </article>
 </main>

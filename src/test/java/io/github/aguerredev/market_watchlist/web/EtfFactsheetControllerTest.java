@@ -50,7 +50,9 @@ class EtfFactsheetControllerTest {
                 Optional.of(new BigDecimal("0.0007")), Distribution.ACCUMULATING,
                 EtfFactsheet.Replication.PHYSICAL, Optional.of("USD"), List.of("EUR", "USD"),
                 EtfFactsheet.CurrencyHedge.UNKNOWN, Optional.of(new EtfFactsheet.HoldingsConcentration(
-                        5, new BigDecimal("0.357"), LocalDate.of(2026, 11, 30)))));
+                        5, new BigDecimal("0.357"), LocalDate.of(2026, 11, 30))),
+                Optional.of(new EtfFactsheet.CountryAllocation(LocalDate.of(2026, 10, 30),
+                        List.of(new EtfFactsheet.CountryWeight("United States", new BigDecimal("0.805")))))));
 
         mvc.perform(post(PATH).session(session).param("url", SOURCE.toString()))
                 .andExpect(status().is3xxRedirection())
@@ -64,7 +66,10 @@ class EtfFactsheetControllerTest {
                 .andExpect(content().string(containsString("representative sample")))
                 .andExpect(content().string(containsString("Not stated")))
                 .andExpect(content().string(containsString("Largest positions shown: 5. Combined weight: 35.7%")))
-                .andExpect(content().string(containsString("Holdings as of Nov 30, 2026")));
+                .andExpect(content().string(containsString("Holdings as of Nov 30, 2026")))
+                .andExpect(content().string(containsString("Allocation as of Oct 30, 2026")))
+                .andExpect(content().string(containsString("United States")))
+                .andExpect(content().string(containsString("80.5%")));
         mvc.perform(get(PATH).session(session).param("lang", "es-ES"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("Índice de referencia")))
@@ -73,6 +78,9 @@ class EtfFactsheetControllerTest {
                 .andExpect(content().string(containsString("dividendos reinvertidos")))
                 .andExpect(content().string(containsString("Mayores posiciones mostradas: 5. Peso conjunto: 35,7")))
                 .andExpect(content().string(containsString("Posiciones al 30 nov 2026")))
+                .andExpect(content().string(containsString("Distribución por países")))
+                .andExpect(content().string(containsString("Distribución al 30 oct 2026")))
+                .andExpect(content().string(containsString("80,5")))
                 .andExpect(content().string(containsString("0,07")));
 
         verify(reader).supports(SOURCE.toString());
