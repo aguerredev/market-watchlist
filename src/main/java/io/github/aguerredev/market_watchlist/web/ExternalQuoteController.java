@@ -36,7 +36,10 @@ public class ExternalQuoteController {
             model.addAttribute("quote", quote);
             model.addAttribute("currency", quote.currency().getCurrencyCode());
             PriceHistoryView.addHistory(model, quote.closes(), quote.currency(), locale, false);
-            model.addAttribute("periodPerformance", PriceHistoryView.periodPerformance(quote.closes(), locale));
+            var periods = PriceHistoryView.periodPerformance(quote.closes(), locale);
+            model.addAttribute("periodPerformance", periods);
+            model.addAttribute("chartRanges", periods.stream().map(PriceHistoryView.PeriodPerformanceView::chartRange)
+                    .toList());
         }
         return VIEW;
     }

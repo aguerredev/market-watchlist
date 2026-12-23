@@ -7,7 +7,8 @@
                 <div id="chart-ranges" class="chart-ranges" role="group"
                      th:aria-label="#{home.chart-range-label}" hidden>
                     <button th:each="range : ${chartRanges}" type="button"
-                            th:attr="data-start=${range.startIndex()}, aria-pressed=${range.selected()}"
+                            th:attr="data-start=${range.startIndex()}, aria-pressed=${range.selected()},
+                                     data-drawdown-peak=${range.peakIndex()}, data-drawdown-trough=${range.troughIndex()}"
                             th:text="${#messages.msg('home.chart-range-' + range.key())}"></button>
                 </div>
             </div>
@@ -20,6 +21,17 @@
                     <span th:text="#{home.chart-overlay-period(${overlay.key})}"></span>
                 </label>
             </fieldset>
+
+            <p id="drawdown-legend" class="chart-drawdown-legend" th:if="${periodPerformance != null}" hidden>
+                <span class="drawdown-peak" data-point="drawdownPeak" data-rotation="0">
+                    <span aria-hidden="true">▲</span>
+                    <span th:text="#{quote-analysis.drawdown-peak}">Drawdown peak</span>
+                </span>
+                <span class="drawdown-trough" data-point="drawdownTrough" data-rotation="180">
+                    <span aria-hidden="true">▼</span>
+                    <span th:text="#{quote-analysis.drawdown-trough}">Drawdown trough</span>
+                </span>
+            </p>
 
             <div id="chart-frame" class="chart-frame" hidden>
                 <canvas id="price-history-chart" role="img"
@@ -102,7 +114,10 @@
         const priceFormat = new Intl.NumberFormat(locale, { style: 'currency', currency });
         const rangeGroup = document.getElementById('chart-ranges');
         const rangeButtons = rangeGroup.querySelectorAll('button[data-start]');
-        const initialStart = Number(rangeGroup.querySelector('[aria-pressed="true"]').dataset.start);
+        const initialRange = rangeGroup.querySelector('[aria-pressed="true"]');
+        const initialStart = Number(initialRange.dataset.start);
+        const drawdownLegend = document.getElementById('drawdown-legend');
+        const markers = Array.from(drawdownLegend?.querySelectorAll('[data-point]') ?? []);
 
         const overlayGroup = document.getElementById('chart-overlays');
         const overlayControls = overlayGroup?.querySelectorAll('input[type="checkbox"]') ?? [];
@@ -134,18 +149,45 @@
             return { data, pointRadius: hasSinglePoint ? 4 : 0 };
         }
 
+        function drawdownPoints(marker, range) {
+            const index = Number(range.dataset[marker.dataset.point]);
+            const start = Number(range.dataset.start);
+            return prices.slice(start).map((price, offset) => start + offset === index ? price : null);
+        }
+
+        function updateDrawdownLegend(range) {
+            if (drawdownLegend) {
+                drawdownLegend.hidden = range.dataset.drawdownPeak === undefined;
+            }
+        }
+
         document.getElementById('chart-frame').hidden = false;
         canvas.hidden = false;
         const chart = new Chart(canvas, {
             type: 'line',
             data: {
                 labels: labels.slice(initialStart),
-                datasets: series.map((dataset) => ({
-                    ...dataset,
-                    ...visibleSeries(dataset.data, initialStart),
-                    pointHoverRadius: 5,
-                    pointHitRadius: 8
-                }))
+                datasets: [
+                    ...series.map((dataset) => ({
+                        ...dataset,
+                        ...visibleSeries(dataset.data, initialStart),
+                        pointHoverRadius: 5,
+                        pointHitRadius: 8
+                    })),
+                    ...markers.map((marker) => ({
+                        data: drawdownPoints(marker, initialRange),
+                        label: marker.lastElementChild.textContent.trim(),
+                        pointBackgroundColor: getComputedStyle(marker).color,
+                        pointBorderColor: '#ffffff',
+                        pointStyle: 'triangle',
+                        pointRotation: Number(marker.dataset.rotation),
+                        pointRadius: 7,
+                        pointHoverRadius: 8,
+                        pointHitRadius: 8,
+                        order: -1,
+                        showLine: false
+                    }))
+                ]
             },
             options: {
                 locale,
@@ -183,9 +225,13 @@
 
                 const start = Number(button.dataset.start);
                 chart.data.labels = labels.slice(start);
-                chart.data.datasets.forEach((dataset, index) => {
-                    Object.assign(dataset, visibleSeries(series[index].data, start));
+                series.forEach((dataset, index) => {
+                    Object.assign(chart.data.datasets[index], visibleSeries(dataset.data, start));
                 });
+                markers.forEach((marker, index) => {
+                    chart.data.datasets[series.length + index].data = drawdownPoints(marker, button);
+                });
+                updateDrawdownLegend(button);
                 chart.setActiveElements([]);
                 chart.tooltip?.setActiveElements([], { x: 0, y: 0 });
                 chart.update();
@@ -204,6 +250,7 @@
         if (overlayGroup) {
             overlayGroup.hidden = false;
         }
+        updateDrawdownLegend(initialRange);
         rangeGroup.hidden = false;
         chartStatus.hidden = true;
     }

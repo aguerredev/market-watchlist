@@ -117,7 +117,9 @@ with the last available close on or before each period's start date. The
 page shows both closing dates and marks periods with insufficient history.
 Price return excludes cash distributions. The same three periods show
 maximum drawdown, the largest percentage drop from a closing high to a later
-close in that window. The page shows the peak and trough dates when a drop occurred.
+close in that window. The page shows the peak and trough dates when a drop
+occurred. Selecting a chart range starts at the same close used for its
+period return and marks the peak and trough when that period had a drawdown.
 
 The analysis stays in the user session and runs without PostgreSQL or
 EODHD. The source determines the history length and the currency, so the same
