@@ -5,9 +5,12 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title th:text="#{import.title}">Import closing prices</title>
+    <link rel="stylesheet" href="/css/dashboard.css" th:href="@{/css/dashboard.css}">
 </head>
 <body>
-<main>
+<header th:replace="~{site-header :: navigation('/imports', ${selectedListing.providerSymbol()})}"></header>
+
+<main class="page-width factsheet-page">
     <p><a th:href="@{/(symbol=${selectedListing.providerSymbol()})}" th:text="#{import.back}">Back to watchlist</a></p>
     <h1 th:text="#{import.title}">Import closing prices</h1>
 

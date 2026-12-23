@@ -8,30 +8,7 @@
     <link rel="stylesheet" href="/css/dashboard.css" th:href="@{/css/dashboard.css}">
 </head>
 <body>
-<header class="site-header">
-    <div class="page-width header-layout">
-        <h1 class="brand"><a th:href="@{/}">Market Watchlist</a></h1>
-
-        <div class="header-actions">
-            <div class="market-actions" th:if="${@environment.matchesProfiles('postgres &amp; eodhd')}">
-                <a class="button button--primary" th:href="@{/etfs/search}" th:text="#{search.title}">Find ETFs</a>
-                <a class="button button--secondary" th:href="@{/imports}" th:text="#{import.title}">Import closing prices</a>
-            </div>
-
-            <a class="button button--secondary" th:href="@{/quote-analysis}"
-               th:text="#{quote-analysis.title}">Analyze a quote</a>
-            <a class="button button--secondary" th:href="@{/factsheets}"
-               th:text="#{factsheet.title}">Explain an ETF</a>
-
-            <nav class="language-switch" th:aria-label="#{home.language}">
-                <a th:href="@{/(symbol=${selectedSymbol},lang='en-US')}" lang="en"
-                   th:attr="aria-current=${#locale.language == 'en' ? 'true' : null}">English</a>
-                <a th:href="@{/(symbol=${selectedSymbol},lang='es-ES')}" lang="es"
-                   th:attr="aria-current=${#locale.language == 'es' ? 'true' : null}">Espa&ntilde;ol</a>
-            </nav>
-        </div>
-    </div>
-</header>
+<header th:replace="~{site-header :: navigation('/', ${selectedSymbol})}"></header>
 
 <main class="page-width dashboard">
     <aside class="panel watchlist" aria-labelledby="watchlist-title">
@@ -120,35 +97,7 @@
 
         <th:block th:replace="~{price-history :: chart}"></th:block>
 
-        <section class="panel closing-range" th:if="${closingRange != null}"
-                 aria-labelledby="closing-range-title">
-            <h3 id="closing-range-title" th:text="#{home.closing-range-title}">52-week closing range</h3>
-            <p class="indicator-meta"
-               th:text="#{home.closing-range-dates(${closingRange.firstCloseDate()}, ${closingRange.lastCloseDate()})}"></p>
-            <p class="indicator-meta" th:if="${closingRange.partialHistory()}"
-               th:text="#{home.closing-range-partial}">Based on less than 52 weeks of stored history.</p>
-
-            <dl class="closing-range-endpoints">
-                <div>
-                    <dt th:text="#{home.closing-range-low}">Lowest close</dt>
-                    <dd th:text="${closingRange.low()}"></dd>
-                </div>
-                <div>
-                    <dt th:text="#{home.closing-range-high}">Highest close</dt>
-                    <dd th:text="${closingRange.high()}"></dd>
-                </div>
-            </dl>
-
-            <th:block th:if="${closingRange.position() != null}">
-                <meter class="closing-range-meter" min="0" max="1" th:value="${closingRange.position()}"
-                       aria-labelledby="closing-range-position"></meter>
-                <p id="closing-range-position" class="indicator-description"
-                   th:text="#{home.closing-range-position(${closingRange.formattedPosition()})}"></p>
-            </th:block>
-            <p class="indicator-description" th:if="${closingRange.position() == null}"
-               th:text="#{home.closing-range-flat}">All stored closes in this range have the same price.</p>
-        </section>
-
+        <th:block th:replace="~{price-history :: closingRange}"></th:block>
         <th:block th:replace="~{price-history :: weekly}"></th:block>
 
         <section class="panel" th:if="${movingAverage != null}" aria-labelledby="recent-average-title">

@@ -32,6 +32,36 @@
             </p>
         </section>
 
+        <section th:fragment="closingRange" class="panel closing-range" th:if="${closingRange != null}"
+                 aria-labelledby="closing-range-title">
+            <h3 id="closing-range-title" th:text="#{home.closing-range-title}">52-week closing range</h3>
+            <p class="indicator-meta"
+               th:text="#{home.closing-range-dates(${closingRange.firstCloseDate()}, ${closingRange.lastCloseDate()})}"></p>
+            <p class="indicator-meta" th:if="${closingRange.partialHistory()}"
+               th:text="#{home.closing-range-partial}">The available price history covers less than 52 weeks.</p>
+
+            <dl class="closing-range-endpoints">
+                <div>
+                    <dt th:text="#{home.closing-range-low}">Lowest close</dt>
+                    <dd th:text="${closingRange.low()}"></dd>
+                </div>
+                <div>
+                    <dt th:text="#{home.closing-range-high}">Highest close</dt>
+                    <dd th:text="${closingRange.high()}"></dd>
+                </div>
+            </dl>
+
+            <th:block th:if="${closingRange.position() != null}">
+                <meter class="closing-range-meter" min="0" max="1" th:value="${closingRange.position()}"
+                       aria-labelledby="closing-range-position"></meter>
+                <p id="closing-range-position" class="indicator-description"
+                   th:text="#{home.closing-range-position(${closingRange.formattedPosition()})}"></p>
+                <p class="indicator-description" th:text="#{home.closing-range-description}"></p>
+            </th:block>
+            <p class="indicator-description" th:if="${closingRange.position() == null}"
+               th:text="#{home.closing-range-flat}">All available closes in this range have the same price.</p>
+        </section>
+
         <section th:fragment="weekly" class="panel" th:if="${weeklyAverages != null}" aria-labelledby="weekly-averages-title">
             <h3 id="weekly-averages-title" th:text="#{home.weekly-averages}">Weekly moving averages</h3>
             <p class="indicator-description" th:text="#{home.weekly-description}"></p>

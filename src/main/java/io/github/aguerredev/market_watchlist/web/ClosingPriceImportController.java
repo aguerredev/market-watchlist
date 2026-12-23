@@ -24,7 +24,7 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 @Profile("postgres & eodhd")
 public class ClosingPriceImportController {
 
-    private static final String IMPORT_PATH = "/imports";
+    static final String IMPORT_PATH = "/imports";
     private static final String IMPORT_VIEW = "closing-price-import";
     private static final String SYMBOL_PARAMETER = "symbol";
     private static final String RETURN_TO_WATCHLIST = "returnToWatchlist";
