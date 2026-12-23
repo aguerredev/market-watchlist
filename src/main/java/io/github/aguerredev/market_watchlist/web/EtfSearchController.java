@@ -46,7 +46,8 @@ public class EtfSearchController {
     }
 
     @GetMapping(SEARCH_PATH)
-    public String showSearch(HttpSession session, Model model) {
+    public String showSearch(@RequestParam(name = "query", required = false) String query,
+            HttpSession session, Model model) {
         var token = session.getAttribute(TOKEN_ATTRIBUTE);
         if (token == null) {
             token = UUID.randomUUID().toString();
@@ -54,7 +55,14 @@ public class EtfSearchController {
         }
 
         model.addAttribute("formToken", token);
-        if (session.getAttribute(SEARCH_ATTRIBUTE) instanceof SearchResults results) {
+        var prefill = query == null ? "" : query.strip();
+        var hasPrefill = !prefill.isEmpty() && prefill.length() <= MAX_QUERY_LENGTH;
+        if (hasPrefill) {
+            model.addAttribute("query", prefill);
+            model.addAttribute("searchPrefill", prefill);
+        }
+        if (session.getAttribute(SEARCH_ATTRIBUTE) instanceof SearchResults results
+                && (!hasPrefill || results.query().equalsIgnoreCase(prefill))) {
             model.addAttribute("query", results.query());
             model.addAttribute("results", results.listings());
         }

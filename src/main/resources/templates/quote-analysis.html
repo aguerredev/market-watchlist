@@ -27,6 +27,16 @@
 
         <p class="status-message" th:if="${quoteError != null}" role="alert"
            th:text="${#messages.msg(quoteError)}"></p>
+        <div class="factsheet-form-controls"
+             th:if="${(missingListingIsin != null or listingToImport != null)
+                      and @environment.matchesProfiles('postgres &amp; eodhd')}">
+            <a class="button button--primary" th:if="${missingListingIsin != null}"
+               th:href="@{/etfs/search(query=${missingListingIsin})}"
+               th:text="#{quote-analysis.setup-search}">Find this ETF by ISIN</a>
+            <a class="button button--primary" th:if="${listingToImport != null}"
+               th:href="@{/imports(symbol=${listingToImport})}"
+               th:text="#{quote-analysis.setup-import}">Open price imports</a>
+        </div>
         <form class="factsheet-form" method="post" th:action="@{/quote-analysis}" th:if="${savedListings != null}">
             <label for="saved-listing" th:text="#{quote-analysis.saved-select}">Saved listing</label>
             <div class="factsheet-form-controls">

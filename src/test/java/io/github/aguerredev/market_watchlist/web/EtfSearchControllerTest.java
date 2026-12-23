@@ -41,7 +41,7 @@ class EtfSearchControllerTest {
     void searchesOnceAndAddsTheSelectedServerSideResult() {
         var session = new MockHttpSession();
         var model = new ExtendedModelMap();
-        assertEquals("etf-search", controller.showSearch(session, model));
+        assertEquals("etf-search", controller.showSearch(null, session, model));
         var token = (String) model.get("formToken");
         var redirect = new RedirectAttributesModelMap();
         when(client.search(QUERY)).thenReturn(List.of(LISTING));
@@ -60,7 +60,7 @@ class EtfSearchControllerTest {
     void rejectsAnUnlistedSymbolAfterSearch() {
         var session = new MockHttpSession();
         var model = new ExtendedModelMap();
-        controller.showSearch(session, model);
+        controller.showSearch(null, session, model);
         var token = (String) model.get("formToken");
         var redirect = new RedirectAttributesModelMap();
         when(client.search(QUERY)).thenReturn(List.of(LISTING));
