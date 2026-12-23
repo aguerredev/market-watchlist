@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<body>
+<header class="site-header" th:fragment="navigation(pagePath, symbol)">
+    <div class="page-width header-layout">
+        <h1 class="brand" th:if="${pagePath == '/'}">
+            <a th:href="@{/}" aria-current="page">Market Watchlist</a>
+        </h1>
+        <p class="brand" th:unless="${pagePath == '/'}">
+            <a th:href="@{/}">Market Watchlist</a>
+        </p>
+
+        <div class="header-actions">
+            <nav class="market-actions" th:aria-label="#{home.navigation}">
+                <th:block th:if="${@environment.matchesProfiles('postgres &amp; eodhd')}">
+                    <a class="button button--primary" th:href="@{/etfs/search}" th:text="#{search.title}"
+                       th:attr="aria-current=${pagePath == '/etfs/search' ? 'page' : null}">Find ETFs</a>
+                    <a class="button button--secondary" th:href="@{/imports}" th:text="#{import.title}"
+                       th:attr="aria-current=${pagePath == '/imports' ? 'page' : null}">Import closing prices</a>
+                </th:block>
+                <a class="button button--secondary" th:href="@{/quote-analysis}" th:text="#{quote-analysis.title}"
+                   th:attr="aria-current=${pagePath == '/quote-analysis' ? 'page' : null}">Analyze a quote</a>
+                <a class="button button--secondary" th:href="@{/factsheets}" th:text="#{factsheet.title}"
+                   th:attr="aria-current=${pagePath == '/factsheets' ? 'page' : null}">Explain an ETF</a>
+            </nav>
+
+            <nav class="language-switch" th:aria-label="#{home.language}">
+                <a th:href="${symbol == null} ? @{${pagePath}(lang='en-US')} : @{${pagePath}(symbol=${symbol},lang='en-US')}"
+                   lang="en" th:attr="aria-current=${#locale.language == 'en' ? 'true' : null}">English</a>
+                <a th:href="${symbol == null} ? @{${pagePath}(lang='es-ES')} : @{${pagePath}(symbol=${symbol},lang='es-ES')}"
+                   lang="es" th:attr="aria-current=${#locale.language == 'es' ? 'true' : null}">Espa&ntilde;ol</a>
+            </nav>
+        </div>
+    </div>
+</header>
+</body>
+</html>

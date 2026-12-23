@@ -56,10 +56,16 @@ class ExternalQuoteControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("price-history-chart")))
                 .andExpect(content().string(containsString("Published closes: 2. Trading currency: GBP.")))
-                .andExpect(content().string(containsString("Available consecutive weeks: 1. Required for this average: 40.")));
+                .andExpect(content().string(containsString("Available consecutive weeks: 1. Required for this average: 40.")))
+                .andExpect(content().string(containsString("52-week closing range")))
+                .andExpect(content().string(containsString("Closes from Jan 2, 2020 to Jan 3, 2020.")))
+                .andExpect(content().string(containsString("The available price history covers less than 52 weeks.")))
+                .andExpect(content().string(containsString("The latest close is 100.00% of the way")));
         mvc.perform(get(ExternalQuoteController.PATH).session(session).param("lang", "es-ES"))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString("Cierres publicados: 2. Divisa de cotización: GBP.")));
+                .andExpect(content().string(containsString("Cierres publicados: 2. Divisa de cotización: GBP.")))
+                .andExpect(content().string(containsString("Rango de cierres de 52 semanas")))
+                .andExpect(content().string(containsString("La rentabilidad de pasar de 100 a 140")));
 
         verify(reader).read(SOURCE.toString());
     }

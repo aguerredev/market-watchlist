@@ -79,7 +79,7 @@ class WatchlistDashboardTest {
                 .andExpect(content().string(containsString("/css/dashboard.css")))
                 .andExpect(content().string(containsString("10-week simple moving average")))
                 .andExpect(content().string(containsString("52-week closing range")))
-                .andExpect(content().string(containsString("Based on less than 52 weeks")))
+                .andExpect(content().string(containsString("The available price history covers less than 52 weeks")))
                 .andExpect(content().string(containsString("100.00% of the way")))
                 .andExpect(content().string(containsString("id=\"chart-overlays\"")))
                 .andExpect(content().string(containsString("Moving averages on chart")))

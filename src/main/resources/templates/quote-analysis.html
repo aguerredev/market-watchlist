@@ -8,24 +8,7 @@
     <link rel="stylesheet" href="/css/dashboard.css" th:href="@{/css/dashboard.css}">
 </head>
 <body>
-<header class="site-header">
-    <div class="page-width header-layout">
-        <p class="brand"><a th:href="@{/}">Market Watchlist</a></p>
-        <div class="header-actions">
-            <div class="market-actions" th:if="${@environment.matchesProfiles('postgres &amp; eodhd')}">
-                <a class="button button--primary" th:href="@{/etfs/search}" th:text="#{search.title}">Find ETFs</a>
-                <a class="button button--secondary" th:href="@{/imports}" th:text="#{import.title}">Import closing prices</a>
-            </div>
-
-            <nav class="language-switch" th:aria-label="#{home.language}">
-                <a th:href="@{/quote-analysis(lang='en-US')}" lang="en"
-                   th:attr="aria-current=${#locale.language == 'en' ? 'true' : null}">English</a>
-                <a th:href="@{/quote-analysis(lang='es-ES')}" lang="es"
-                   th:attr="aria-current=${#locale.language == 'es' ? 'true' : null}">Espa&ntilde;ol</a>
-            </nav>
-        </div>
-    </div>
-</header>
+<header th:replace="~{site-header :: navigation('/quote-analysis', null)}"></header>
 
 <main class="page-width factsheet-page">
     <section class="panel" aria-labelledby="quote-analysis-title">
@@ -69,6 +52,7 @@
             </dl>
         </header>
         <th:block th:replace="~{price-history :: chart}"></th:block>
+        <th:block th:replace="~{price-history :: closingRange}"></th:block>
         <th:block th:replace="~{price-history :: weekly}"></th:block>
     </article>
 </main>

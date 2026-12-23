@@ -25,7 +25,7 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 @Profile("postgres & eodhd")
 public class EtfSearchController {
 
-    private static final String SEARCH_PATH = "/etfs/search";
+    static final String SEARCH_PATH = "/etfs/search";
     private static final String ADD_PATH = "/etfs/add";
     private static final String SEARCH_REDIRECT = "redirect:" + SEARCH_PATH;
     private static final String SEARCH_ATTRIBUTE = "etfSearchResults";

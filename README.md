@@ -67,6 +67,11 @@ starts with both sample listings, serves prices from memory, and stores
 watchlist changes in the HTTP session. The demo runs without a database
 or an API token. The chart loads Chart.js from jsDelivr in the browser.
 
+The shared header links to the watchlist, quote analysis, and ETF explainer
+from every page. With the PostgreSQL and EODHD profiles active, it also links
+to ETF search and price imports. Language changes keep the current page and
+selected listing.
+
 ## Explain an ETF
 
 Open **Explain an ETF** and paste a public product URL from Vanguard UK
@@ -102,6 +107,10 @@ data is unavailable or the match is ambiguous, the app keeps the public table.
 The page displays the latest close, a chart, and the 10- and 40-week moving
 averages when enough consecutive completed weeks are available. A short
 table still produces a chart and shows how many weeks are available.
+The 52-week closing range shows the highest and lowest closes within the
+window, the dates covered, and the latest close's position between those
+endpoints. That position expresses distance through the range. When there
+are fewer than 52 weeks of available prices, the range uses the shorter history.
 
 The analysis stays in the user session and runs without PostgreSQL or
 EODHD. The source determines the history length and the currency, so the same
