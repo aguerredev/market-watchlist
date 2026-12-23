@@ -75,8 +75,17 @@ selected listing.
 ## Explain an ETF
 
 Open **Explain an ETF** and paste a public product URL from Vanguard UK
-Professional or Vanguard Germany. For example, use the
-[Vanguard S&P 500 UCITS ETF page](https://www.vanguard.co.uk/professional/product/etf/equity/9694/IE00BFMXXD54).
+Professional, Vanguard Germany, or iShares UK. For example, use the
+[Vanguard S&P 500 UCITS ETF page](https://www.vanguard.co.uk/professional/product/etf/equity/9694/IE00BFMXXD54)
+or the [iShares Core MSCI World UCITS ETF page](https://www.ishares.com/uk/individual/en/products/251882/ishares-msci-world-ucits-etf-acc-fund).
+The iShares reader uses published structured fund data and the Key Facts
+table. Its available fields include the benchmark, TER, distribution policy,
+replication method, and base currency. The quote analysis action can also use saved closing prices for an iShares
+listing when PostgreSQL is active. The app matches the issuer's published
+ticker, exchange, and trading currency to a registered listing, such as
+EUNL on Xetra in EUR. When more than one matches, choose the listing to
+analyze. If a match has no saved closes, import its history first.
+Using saved history makes no new EODHD calls.
 
 The app reads the fund name, ISIN, benchmark, replication method, base
 currency, trading currencies, published ongoing charges, and dividend policy

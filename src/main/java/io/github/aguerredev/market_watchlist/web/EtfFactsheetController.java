@@ -25,10 +25,9 @@ public class EtfFactsheetController {
     private static final String VIEW = "etf-factsheet";
     private static final String REDIRECT = "redirect:" + PATH;
     private static final int PORTFOLIO_WEIGHT_DECIMAL_PLACES = 2;
-    private static final String FACTSHEET_ATTRIBUTE = "explainedEtfFactsheet";
+    static final String FACTSHEET_ATTRIBUTE = "explainedEtfFactsheet";
 
     private final List<EtfFactsheetReader> readers;
-
     public EtfFactsheetController(List<EtfFactsheetReader> readers) {
         this.readers = List.copyOf(readers);
     }

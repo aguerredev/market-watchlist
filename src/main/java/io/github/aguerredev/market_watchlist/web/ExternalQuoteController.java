@@ -4,6 +4,8 @@ import java.io.IOException;
 import java.util.List;
 import java.util.Locale;
 
+import io.github.aguerredev.market_watchlist.factsheets.EtfFactsheet;
+import io.github.aguerredev.market_watchlist.factsheets.EtfFactsheetReader;
 import io.github.aguerredev.market_watchlist.quotes.ExternalQuoteHistory;
 import io.github.aguerredev.market_watchlist.quotes.ExternalQuoteReader;
 import jakarta.servlet.http.HttpSession;
@@ -24,16 +26,23 @@ public class ExternalQuoteController {
     private static final String QUOTE_ATTRIBUTE = "externalQuoteHistory";
 
     private final List<ExternalQuoteReader> readers;
+    private final List<EtfFactsheetReader> factsheetReaders;
+    private final SavedEtfQuotes savedQuotes;
 
-    public ExternalQuoteController(List<ExternalQuoteReader> readers) {
+    public ExternalQuoteController(List<ExternalQuoteReader> readers, List<EtfFactsheetReader> factsheetReaders,
+            SavedEtfQuotes savedQuotes) {
         this.readers = List.copyOf(readers);
+        this.factsheetReaders = List.copyOf(factsheetReaders);
+        this.savedQuotes = savedQuotes;
     }
 
     @GetMapping(PATH)
-    public String show(@SessionAttribute(name = QUOTE_ATTRIBUTE, required = false) ExternalQuoteHistory quote,
+    public String show(@SessionAttribute(name = QUOTE_ATTRIBUTE, required = false) QuoteResult result,
             Model model, Locale locale) {
-        if (quote != null) {
+        if (result != null) {
+            var quote = result.history();
             model.addAttribute("quote", quote);
+            model.addAttribute("savedSymbol", result.savedSymbol());
             model.addAttribute("currency", quote.currency().getCurrencyCode());
             PriceHistoryView.addHistory(model, quote.closes(), quote.currency(), locale, false);
             var periods = PriceHistoryView.periodPerformance(quote.closes(), locale);
@@ -45,18 +54,19 @@ public class ExternalQuoteController {
     }
 
     @PostMapping(PATH)
-    public String analyze(@RequestParam String url, HttpSession session, RedirectAttributes redirect) {
+    public String analyze(@RequestParam String url, @RequestParam(required = false) String listing,
+            HttpSession session, RedirectAttributes redirect) {
         session.removeAttribute(QUOTE_ATTRIBUTE);
         var reader = readers.stream().filter(candidate -> candidate.supports(url)).findFirst();
         if (reader.isEmpty()) {
-            redirect.addFlashAttribute("quoteError", "quote-analysis.unsupported");
+            analyzeSavedQuote(url, listing, session, redirect);
             return REDIRECT;
         }
 
         try {
             var quote = reader.orElseThrow().read(url);
             if (quote.isPresent()) {
-                session.setAttribute(QUOTE_ATTRIBUTE, quote.orElseThrow());
+                session.setAttribute(QUOTE_ATTRIBUTE, new QuoteResult(quote.orElseThrow(), null));
             } else {
                 redirect.addFlashAttribute("quoteError", "quote-analysis.no-history");
             }
@@ -65,4 +75,42 @@ public class ExternalQuoteController {
         }
         return REDIRECT;
     }
+
+    private void analyzeSavedQuote(String url, String symbol, HttpSession session, RedirectAttributes redirect) {
+        var reader = factsheetReaders.stream().filter(candidate -> candidate.supports(url)).findFirst();
+        if (reader.isEmpty()) {
+            redirect.addFlashAttribute("quoteError", "quote-analysis.unsupported");
+            return;
+        }
+
+        try {
+            var factsheet = session.getAttribute(EtfFactsheetController.FACTSHEET_ATTRIBUTE) instanceof EtfFactsheet current
+                    && current.source().toString().equals(url) ? current : reader.orElseThrow().read(url);
+            session.setAttribute(EtfFactsheetController.FACTSHEET_ATTRIBUTE, factsheet);
+            var choices = savedQuotes.matchingListings(factsheet);
+            var selected = choices.stream()
+                    .filter(choice -> symbol == null ? choices.size() == 1 : choice.providerSymbol().equals(symbol))
+                    .findFirst();
+
+            if (selected.isPresent()) {
+                var listing = selected.orElseThrow();
+                var history = savedQuotes.history(factsheet, listing);
+                if (history.isPresent()) {
+                    session.setAttribute(QUOTE_ATTRIBUTE, new QuoteResult(history.orElseThrow(), listing.providerSymbol()));
+                    return;
+                }
+                redirect.addFlashAttribute("quoteError", "quote-analysis.saved-no-closes");
+            } else if (choices.isEmpty()) {
+                redirect.addFlashAttribute("quoteError", "quote-analysis.saved-no-listing");
+            }
+            if (!choices.isEmpty()) {
+                redirect.addFlashAttribute("savedListings", choices);
+            }
+        } catch (IOException exception) {
+            redirect.addFlashAttribute("quoteError", "quote-analysis.unavailable");
+        }
+        redirect.addFlashAttribute("factsheetSource", url);
+    }
+
+    private record QuoteResult(ExternalQuoteHistory history, String savedSymbol) {}
 }

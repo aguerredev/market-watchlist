@@ -21,7 +21,12 @@ public record EtfFactsheet(
         List<String> tradingCurrencies,
         CurrencyHedge currencyHedge,
         Optional<HoldingsConcentration> holdingsConcentration,
-        Optional<CountryAllocation> countryAllocation) {
+        Optional<CountryAllocation> countryAllocation,
+        List<Listing> listings) {
+
+    public EtfFactsheet {
+        listings = List.copyOf(listings);
+    }
 
     private static final Pattern SP_500 = Pattern.compile(
             "^s\\s*&\\s*p\\s*500(?: (?:net |gross )?total return| price return)?$");
@@ -53,6 +58,8 @@ public record EtfFactsheet(
     }
 
     public record CountryWeight(String country, BigDecimal weight) {}
+
+    public record Listing(String ticker, String exchange, String currency) {}
 
     public enum Replication {
         PHYSICAL,

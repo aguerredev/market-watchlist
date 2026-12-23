@@ -1,14 +1,10 @@
 package io.github.aguerredev.market_watchlist.vanguard;
 
-import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.net.URI;
-import java.nio.charset.StandardCharsets;
-import java.util.Locale;
 import java.util.regex.Pattern;
-import javax.net.ssl.HttpsURLConnection;
 
-import org.jsoup.Jsoup;
+import io.github.aguerredev.market_watchlist.sources.ProductPageHttp;
 import org.jsoup.nodes.Document;
 
 public final class VanguardProductPage {
@@ -20,7 +16,6 @@ public final class VanguardProductPage {
             "/professional/product/etf/equity/([0-9]{1,10})/" + PRODUCT_SEGMENT + "/?");
     private static final Pattern GLOBAL_PATH = Pattern.compile(
             "/de-de/investment-products/etf/equities/([0-9]{1,10})/" + PRODUCT_SEGMENT + "/?");
-    private static final int TIMEOUT_MILLIS = 8_000;
     private static final int MAX_URL_LENGTH = 2_048;
     private static final int MAX_HTML_BYTES = 2_000_000;
 
@@ -36,37 +31,7 @@ public final class VanguardProductPage {
     }
 
     public static Document fetch(URI productPage) throws IOException {
-        var source = supportedSource(productPage.toString());
-        var connection = openConnection(source);
-        connection.setRequestProperty("Accept", "text/html");
-
-        try {
-            var contentType = connection.getContentType();
-            if (connection.getResponseCode() != HttpsURLConnection.HTTP_OK || contentType == null
-                    || !contentType.toLowerCase(Locale.ROOT).startsWith("text/html")) {
-                throw new IOException("Vanguard did not return an ETF product page");
-            }
-
-            try (var stream = connection.getInputStream()) {
-                var html = stream.readNBytes(MAX_HTML_BYTES + 1);
-                if (html.length > MAX_HTML_BYTES) {
-                    throw new IOException("The Vanguard product page exceeds the size limit");
-                }
-
-                return Jsoup.parse(
-                        new ByteArrayInputStream(html), StandardCharsets.UTF_8.name(), source.toString());
-            }
-        } finally {
-            connection.disconnect();
-        }
-    }
-
-    static HttpsURLConnection openConnection(URI source) throws IOException {
-        var connection = (HttpsURLConnection) source.toURL().openConnection();
-        connection.setInstanceFollowRedirects(false);
-        connection.setConnectTimeout(TIMEOUT_MILLIS);
-        connection.setReadTimeout(TIMEOUT_MILLIS);
-        return connection;
+        return ProductPageHttp.fetch(supportedSource(productPage.toString()), MAX_HTML_BYTES);
     }
 
     static MarketHistoryRequest marketHistoryRequest(URI productPage) {
