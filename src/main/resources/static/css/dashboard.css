@@ -428,6 +428,22 @@ h3 {
     color: var(--accent);
 }
 
+.chart-drawdown-legend:not([hidden]) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1rem;
+    color: var(--muted);
+    font-size: 0.85rem;
+}
+
+.chart-drawdown-legend .drawdown-peak {
+    color: var(--accent);
+}
+
+.chart-drawdown-legend .drawdown-trough {
+    color: var(--negative);
+}
+
 .chart-overlays:not([hidden]) {
     display: flex;
     flex-wrap: wrap;

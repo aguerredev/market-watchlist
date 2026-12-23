@@ -105,16 +105,23 @@ public final class PriceHistoryView {
                 startIndex--;
             }
 
+            var selected = DEFAULT_CHART_RANGE.equals(range.key());
             if (startIndex < 0) {
-                return new PeriodPerformanceView(range.key(), null, null, null, null);
+                var chartRange = new ChartRangeView(range.key(), 0, selected, null, null);
+                return new PeriodPerformanceView(chartRange, null, null, null, null);
             }
 
             var start = history.get(startIndex);
-            var drawdown = MaximumDrawdown.fromChronologicalHistory(history.subList(startIndex, history.size()))
-                    .map(fall -> new DrawdownView(percentFormat.format(fall.change()),
-                            dateFormat.format(fall.peakDate()), dateFormat.format(fall.troughDate())))
-                    .orElseGet(() -> new DrawdownView(percentFormat.format(BigDecimal.ZERO), null, null));
-            return new PeriodPerformanceView(range.key(),
+            var fall = MaximumDrawdown.fromChronologicalHistory(history.subList(startIndex, history.size()))
+                    .orElse(null);
+            var drawdown = fall == null
+                    ? new DrawdownView(percentFormat.format(BigDecimal.ZERO), null, null)
+                    : new DrawdownView(percentFormat.format(fall.change()), dateFormat.format(fall.peak().date()),
+                            dateFormat.format(fall.trough().date()));
+            var chartRange = new ChartRangeView(range.key(), startIndex, selected,
+                    fall == null ? null : history.indexOf(fall.peak()),
+                    fall == null ? null : history.indexOf(fall.trough()));
+            return new PeriodPerformanceView(chartRange,
                     formatSignedPercent(DailyChange.calculate(start.price(), latest.price()), percentFormat),
                     dateFormat.format(start.date()), dateFormat.format(latest.date()), drawdown);
         }).toList();
@@ -132,7 +139,8 @@ public final class PriceHistoryView {
     }
 
     public record PeriodPerformanceView(
-            String key, String formattedReturn, String startDate, String endDate, DrawdownView drawdown) {}
+            ChartRangeView chartRange, String formattedReturn, String startDate, String endDate,
+            DrawdownView drawdown) {}
 
     public record DrawdownView(String formattedChange, String peakDate, String troughDate) {}
 
@@ -194,13 +202,13 @@ public final class PriceHistoryView {
         var startIndex = Math.toIntExact(history.stream()
                 .takeWhile(close -> close.date().isBefore(cutoff))
                 .count());
-        return new ChartRangeView(range.key(), startIndex, DEFAULT_CHART_RANGE.equals(range.key()));
+        return new ChartRangeView(range.key(), startIndex, DEFAULT_CHART_RANGE.equals(range.key()), null, null);
     }
 
     private record ChartRange(String key, int months) {
     }
 
-    public record ChartRangeView(String key, int startIndex, boolean selected) {
+    public record ChartRangeView(String key, int startIndex, boolean selected, Integer peakIndex, Integer troughIndex) {
     }
 
     public record ClosingRangeView(

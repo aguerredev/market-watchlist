@@ -92,7 +92,17 @@ class ExternalQuoteControllerTest {
         var page = mvc.perform(get(ExternalQuoteController.PATH).session(session))
                 .andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString();
-        var rows = Jsoup.parse(page).select("section[aria-labelledby=period-returns-title] dl > div");
+        var document = Jsoup.parse(page);
+        var rows = document.select("section[aria-labelledby=period-returns-title] dl > div");
+        var ranges = document.select("#chart-ranges button");
+
+        assertEquals(List.of("3", "1", "0"), ranges.eachAttr("data-start"));
+        assertEquals("", ranges.get(0).attr("data-drawdown-peak"));
+        assertEquals("", ranges.get(0).attr("data-drawdown-trough"));
+        assertEquals("1", ranges.get(1).attr("data-drawdown-peak"));
+        assertEquals("2", ranges.get(1).attr("data-drawdown-trough"));
+        assertEquals("1", ranges.get(2).attr("data-drawdown-peak"));
+        assertEquals("2", ranges.get(2).attr("data-drawdown-trough"));
 
         assertEquals(List.of(
                 "1 month +10.00% From Aug 30, 2024 to Sep 30, 2024. "

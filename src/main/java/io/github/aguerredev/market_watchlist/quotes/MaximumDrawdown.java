@@ -1,11 +1,10 @@
 package io.github.aguerredev.market_watchlist.quotes;
 
 import java.math.BigDecimal;
-import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 
-public record MaximumDrawdown(BigDecimal change, LocalDate peakDate, LocalDate troughDate) {
+public record MaximumDrawdown(BigDecimal change, ClosingPrice peak, ClosingPrice trough) {
 
     public static Optional<MaximumDrawdown> fromChronologicalHistory(List<ClosingPrice> history) {
         if (history.isEmpty()) {
@@ -22,7 +21,7 @@ public record MaximumDrawdown(BigDecimal change, LocalDate peakDate, LocalDate t
 
             var change = DailyChange.calculate(peak.price(), close.price());
             if (worst == null || change.compareTo(worst.change()) < 0) {
-                worst = new MaximumDrawdown(change, peak.date(), close.date());
+                worst = new MaximumDrawdown(change, peak, close);
             }
         }
         return Optional.ofNullable(worst);
