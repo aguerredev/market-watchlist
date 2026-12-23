@@ -47,8 +47,7 @@ public final class PriceHistoryView {
         priceFormat.setMinimumFractionDigits(priceDigits);
         priceFormat.setMaximumFractionDigits(priceDigits);
 
-        var dateFormat = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)
-                .withLocale(locale);
+        var dateFormat = dateFormat(locale);
 
         model.addAttribute("latestClose", priceFormat.format(displayedClose));
         model.addAttribute("latestDate", dateFormat.format(latest.date()));
@@ -60,9 +59,7 @@ public final class PriceHistoryView {
                 .map(range -> chartRangeView(range, history, latest.date()))
                 .toList());
 
-        var percentFormat = NumberFormat.getPercentInstance(locale);
-        percentFormat.setMinimumFractionDigits(PERCENT_FRACTION_DIGITS);
-        percentFormat.setMaximumFractionDigits(PERCENT_FRACTION_DIGITS);
+        var percentFormat = percentFormat(locale);
 
         var range = ClosingPriceRange.fromChronologicalHistory(history);
         model.addAttribute("closingRange", new ClosingRangeView(
@@ -94,6 +91,36 @@ public final class PriceHistoryView {
                     .toList());
         }
     }
+
+    static List<PeriodReturnView> periodReturns(List<ClosingPrice> history, Locale locale) {
+        var latest = history.getLast();
+        var dateFormat = dateFormat(locale);
+        var percentFormat = percentFormat(locale);
+
+        return CHART_RANGES.stream().map(range -> {
+            var cutoff = latest.date().minusMonths(range.months());
+            return history.reversed().stream()
+                    .filter(close -> !close.date().isAfter(cutoff))
+                    .findFirst()
+                    .map(start -> new PeriodReturnView(range.key(),
+                            formatSignedPercent(DailyChange.calculate(start.price(), latest.price()), percentFormat),
+                            dateFormat.format(start.date()), dateFormat.format(latest.date())))
+                    .orElseGet(() -> new PeriodReturnView(range.key(), null, null, null));
+        }).toList();
+    }
+
+    private static DateTimeFormatter dateFormat(Locale locale) {
+        return DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale);
+    }
+
+    private static NumberFormat percentFormat(Locale locale) {
+        var format = NumberFormat.getPercentInstance(locale);
+        format.setMinimumFractionDigits(PERCENT_FRACTION_DIGITS);
+        format.setMaximumFractionDigits(PERCENT_FRACTION_DIGITS);
+        return format;
+    }
+
+    public record PeriodReturnView(String key, String formattedReturn, String startDate, String endDate) {}
 
     private static WeeklyAverageView weeklyView(
             WeeklyMovingAverages.Reading reading, BigDecimal latestClose, BigDecimal displayedClose,
