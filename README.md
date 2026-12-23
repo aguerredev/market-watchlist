@@ -87,8 +87,10 @@ EUNL on Xetra in EUR. When more than one matches, choose the listing to
 analyze. With the PostgreSQL and EODHD profiles active, Quote Analysis
 links to ETF search with the ISIN prefilled when no listing matches, or to
 price imports with the matching listing selected when its history is empty.
-Opening either page makes no EODHD request. Searches and imports run when
-submitted, and quote analysis reuses the saved history.
+Opening either page makes no EODHD request. When you add a matching listing
+from that search, the app opens its price import page. A successful import
+returns to the original quote analysis and uses the saved closes of the same
+listing. If an import fails, the import page keeps the setup so you can retry.
 
 The app reads the fund name, ISIN, benchmark, replication method, base
 currency, trading currencies, published ongoing charges, and dividend policy

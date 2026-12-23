@@ -27,7 +27,7 @@ class SavedEtfQuotes {
         }
 
         return catalog.orElseThrow().listings().stream()
-                .filter(saved -> factsheet.listings().stream().anyMatch(published -> matches(published, saved)))
+                .filter(saved -> matches(factsheet, saved))
                 .toList();
     }
 
@@ -36,6 +36,10 @@ class SavedEtfQuotes {
                 .filter(closes -> !closes.isEmpty())
                 .map(closes -> new ExternalQuoteHistory(
                         factsheet.source(), factsheet.name(), listing.currency(), closes, false));
+    }
+
+    static boolean matches(EtfFactsheet factsheet, ImportableListing saved) {
+        return factsheet.listings().stream().anyMatch(published -> matches(published, saved));
     }
 
     private static boolean matches(EtfFactsheet.Listing published, ImportableListing saved) {

@@ -17,6 +17,7 @@
         <label for="query" th:text="#{search.query}">ETF name, ticker, or ISIN</label>
         <input id="query" name="query" type="search" maxlength="100" required th:value="${query}">
         <input type="hidden" name="formToken" th:value="${formToken}">
+        <input type="hidden" name="setup" th:if="${quoteSetupToken != null}" th:value="${quoteSetupToken}">
         <button type="submit" th:text="#{search.submit}">Search</button>
     </form>
 
@@ -34,6 +35,7 @@
                 <form method="post" th:action="@{/etfs/add}">
                     <input type="hidden" name="symbol" th:value="${listing.providerSymbol()}">
                     <input type="hidden" name="formToken" th:value="${formToken}">
+                    <input type="hidden" name="setup" th:if="${quoteSetupToken != null}" th:value="${quoteSetupToken}">
                     <button type="submit" th:text="#{search.add(${listing.providerSymbol()})}">Add to watchlist</button>
                 </form>
             </li>

@@ -47,7 +47,8 @@ public class EtfSearchController {
 
     @GetMapping(SEARCH_PATH)
     public String showSearch(@RequestParam(name = "query", required = false) String query,
-            HttpSession session, Model model) {
+            @RequestParam(required = false) String setup, HttpSession session, Model model) {
+        var quoteSetup = setup == null ? null : QuoteSetup.require(session, setup);
         var token = session.getAttribute(TOKEN_ATTRIBUTE);
         if (token == null) {
             token = UUID.randomUUID().toString();
@@ -55,7 +56,10 @@ public class EtfSearchController {
         }
 
         model.addAttribute("formToken", token);
-        var prefill = query == null ? "" : query.strip();
+        if (quoteSetup != null) {
+            model.addAttribute("quoteSetupToken", quoteSetup.token());
+        }
+        var prefill = query == null ? (quoteSetup == null ? "" : quoteSetup.factsheet().isin()) : query.strip();
         var hasPrefill = !prefill.isEmpty() && prefill.length() <= MAX_QUERY_LENGTH;
         if (hasPrefill) {
             model.addAttribute("query", prefill);
@@ -64,7 +68,9 @@ public class EtfSearchController {
         if (session.getAttribute(SEARCH_ATTRIBUTE) instanceof SearchResults results
                 && (!hasPrefill || results.query().equalsIgnoreCase(prefill))) {
             model.addAttribute("query", results.query());
-            model.addAttribute("results", results.listings());
+            model.addAttribute("results", results.listings().stream()
+                    .filter(listing -> quoteSetup == null || SavedEtfQuotes.matches(quoteSetup.factsheet(), listing))
+                    .toList());
         }
 
         return "etf-search";
@@ -72,13 +78,20 @@ public class EtfSearchController {
 
     @PostMapping(SEARCH_PATH)
     public String search(@RequestParam String query, @RequestParam String formToken,
-            HttpSession session, RedirectAttributes redirect) {
+            @RequestParam(required = false) String setup, HttpSession session, RedirectAttributes redirect) {
         requireFormToken(formToken, session);
+        if (setup != null) {
+            redirect.addAttribute("setup", QuoteSetup.require(session, setup).token());
+        }
         var term = query.strip();
 
         if (term.isEmpty() || term.length() > MAX_QUERY_LENGTH) {
             redirect.addFlashAttribute("searchStatus", "invalid");
             return SEARCH_REDIRECT;
+        }
+
+        if (setup != null) {
+            redirect.addAttribute("query", term);
         }
 
         if (session.getAttribute(SEARCH_ATTRIBUTE) instanceof SearchResults previous
@@ -103,8 +116,9 @@ public class EtfSearchController {
 
     @PostMapping(ADD_PATH)
     public String add(@RequestParam String symbol, @RequestParam String formToken,
-            HttpSession session, RedirectAttributes redirect) {
+            @RequestParam(required = false) String setup, HttpSession session, RedirectAttributes redirect) {
         requireFormToken(formToken, session);
+        var quoteSetup = setup == null ? null : QuoteSetup.require(session, setup);
 
         if (!(session.getAttribute(SEARCH_ATTRIBUTE) instanceof SearchResults results)) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND);
@@ -112,11 +126,16 @@ public class EtfSearchController {
 
         var listing = results.listings().stream()
                 .filter(result -> result.providerSymbol().equals(symbol))
+                .filter(result -> quoteSetup == null || SavedEtfQuotes.matches(quoteSetup.factsheet(), result))
                 .findFirst()
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
 
         catalog.registerAndFollow(listing);
         redirect.addAttribute("symbol", listing.providerSymbol());
+        if (quoteSetup != null) {
+            redirect.addAttribute("setup", quoteSetup.token());
+            return "redirect:" + ClosingPriceImportController.IMPORT_PATH;
+        }
         return "redirect:/";
     }
 

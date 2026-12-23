@@ -9,6 +9,7 @@ import java.util.Locale;
 import io.github.aguerredev.market_watchlist.quotes.eodhd.ClosingPriceImportService;
 import io.github.aguerredev.market_watchlist.quotes.eodhd.ImportListingCatalog;
 import io.github.aguerredev.market_watchlist.quotes.eodhd.ImportableListing;
+import jakarta.servlet.http.HttpSession;
 import org.springframework.context.annotation.Profile;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Controller;
@@ -41,10 +42,14 @@ public class ClosingPriceImportController {
     @GetMapping(IMPORT_PATH)
     public String showImportPage(
             @RequestParam(name = SYMBOL_PARAMETER, required = false) String symbol,
-            Model model,
-            Locale locale) {
+            @RequestParam(required = false) String setup,
+            HttpSession session, Model model, Locale locale) {
         var listings = catalog.listings();
         var selectedListing = symbol == null ? listings.getFirst() : requireListing(symbol);
+
+        if (setup != null) {
+            model.addAttribute("quoteSetupToken", requireMatchingSetup(session, setup, selectedListing).token());
+        }
 
         var prices = service.savedPrices(selectedListing);
         model.addAttribute("listings", listings);
@@ -81,6 +86,7 @@ public class ClosingPriceImportController {
             @RequestParam(SYMBOL_PARAMETER) String symbol,
             @RequestParam(ClosingPriceImportForm.FORM_TOKEN) String formToken,
             @RequestParam(name = RETURN_TO_WATCHLIST, defaultValue = "false") boolean returnToWatchlist,
+            @RequestParam(required = false) String setup, HttpSession session,
             @SessionAttribute(name = ClosingPriceImportForm.SESSION_TOKEN, required = false) String sessionToken,
             RedirectAttributes redirectAttributes) {
         if (!formToken.equals(sessionToken)) {
@@ -88,12 +94,29 @@ public class ClosingPriceImportController {
         }
 
         var listing = requireListing(symbol);
+        var quoteSetup = setup == null ? null : requireMatchingSetup(session, setup, listing);
         var result = service.importPrices(listing);
+        if (quoteSetup != null) {
+            redirectAttributes.addAttribute("setup", quoteSetup.token());
+            if (result == ClosingPriceImportService.Result.IMPORTED
+                    || result == ClosingPriceImportService.Result.ALREADY_IMPORTED) {
+                redirectAttributes.addAttribute("listing", listing.providerSymbol());
+                return "redirect:" + ExternalQuoteController.RESUME_PATH;
+            }
+        }
         redirectAttributes.addAttribute(SYMBOL_PARAMETER, listing.providerSymbol());
         redirectAttributes.addFlashAttribute(
                 "importStatus", result.name().toLowerCase(Locale.ROOT));
 
-        return returnToWatchlist ? "redirect:/" : "redirect:" + IMPORT_PATH;
+        return returnToWatchlist && quoteSetup == null ? "redirect:/" : "redirect:" + IMPORT_PATH;
+    }
+
+    private QuoteSetup requireMatchingSetup(HttpSession session, String token, ImportableListing listing) {
+        var setup = QuoteSetup.require(session, token);
+        if (!SavedEtfQuotes.matches(setup.factsheet(), listing)) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        }
+        return setup;
     }
 
     private ImportableListing requireListing(String providerSymbol) {

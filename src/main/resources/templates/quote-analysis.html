@@ -31,10 +31,10 @@
              th:if="${(missingListingIsin != null or listingToImport != null)
                       and @environment.matchesProfiles('postgres &amp; eodhd')}">
             <a class="button button--primary" th:if="${missingListingIsin != null}"
-               th:href="@{/etfs/search(query=${missingListingIsin})}"
+               th:href="@{/etfs/search(query=${missingListingIsin},setup=${quoteSetupToken})}"
                th:text="#{quote-analysis.setup-search}">Find this ETF by ISIN</a>
             <a class="button button--primary" th:if="${listingToImport != null}"
-               th:href="@{/imports(symbol=${listingToImport})}"
+               th:href="@{/imports(symbol=${listingToImport},setup=${quoteSetupToken})}"
                th:text="#{quote-analysis.setup-import}">Open price imports</a>
         </div>
         <form class="factsheet-form" method="post" th:action="@{/quote-analysis}" th:if="${savedListings != null}">
