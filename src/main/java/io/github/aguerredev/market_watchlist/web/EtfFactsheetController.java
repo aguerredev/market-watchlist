@@ -24,7 +24,7 @@ public class EtfFactsheetController {
     static final String PATH = "/factsheets";
     private static final String VIEW = "etf-factsheet";
     private static final String REDIRECT = "redirect:" + PATH;
-    private static final int CONCENTRATION_DECIMAL_PLACES = 2;
+    private static final int PORTFOLIO_WEIGHT_DECIMAL_PLACES = 2;
     private static final String FACTSHEET_ATTRIBUTE = "explainedEtfFactsheet";
 
     private final List<EtfFactsheetReader> readers;
@@ -47,18 +47,28 @@ public class EtfFactsheetController {
             model.addAttribute("distribution", factsheet.distribution().name().toLowerCase(Locale.ROOT));
             model.addAttribute("replication", factsheet.replication().name().toLowerCase(Locale.ROOT));
             model.addAttribute("hedge", factsheet.currencyHedge().name().toLowerCase(Locale.ROOT));
+            var weightFormat = NumberFormat.getPercentInstance(locale);
+            weightFormat.setMaximumFractionDigits(PORTFOLIO_WEIGHT_DECIMAL_PLACES);
+            var dateFormat = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale);
+
             factsheet.holdingsConcentration().ifPresent(concentration -> {
-                var weightFormat = NumberFormat.getPercentInstance(locale);
-                weightFormat.setMaximumFractionDigits(CONCENTRATION_DECIMAL_PLACES);
-                var dateFormat = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale);
                 model.addAttribute("holdingsCount", concentration.positionCount());
                 model.addAttribute("holdingsWeight", weightFormat.format(concentration.weight()));
                 model.addAttribute("holdingsDate", dateFormat.format(concentration.asOf()));
+            });
+            factsheet.countryAllocation().ifPresent(allocation -> {
+                var countries = allocation.countries().stream()
+                        .map(country -> new DisplayCountry(country.country(), weightFormat.format(country.weight())))
+                        .toList();
+                model.addAttribute("countryWeights", countries);
+                model.addAttribute("countryAllocationDate", dateFormat.format(allocation.asOf()));
             });
         }
 
         return VIEW;
     }
+
+    public record DisplayCountry(String name, String weight) {}
 
     @PostMapping(PATH)
     public String explain(@RequestParam("url") String url, HttpSession session, RedirectAttributes redirect) {

@@ -80,6 +80,9 @@ issuer identifies it in the share-class name. When the issuer publishes dated
 holdings weights, the explainer adds the weights of up to ten of the largest
 listed positions and shows the count and snapshot date. The number describes
 positions as published, so separate share classes can count as separate positions.
+When the issuer provides a dated allocation for the full fund, the explainer
+shows up to five of its largest geographic weights and their snapshot date.
+It displays country labels as published by the issuer.
 Explanations are available
 in English and Spanish, with a link back to the original page. Missing
 values are marked as unavailable. The ETF explainer fetches the issuer page and uses its published benchmark
