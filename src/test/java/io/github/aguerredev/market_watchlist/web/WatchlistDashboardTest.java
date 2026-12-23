@@ -111,9 +111,9 @@ class WatchlistDashboardTest {
         var result = mvc.perform(get("/").param("symbol", LISTING.providerSymbol()))
                 .andExpect(status().isOk())
                 .andExpect(model().attribute("chartRanges", List.of(
-                        new HomeController.ChartRangeView("1m", 5, false),
-                        new HomeController.ChartRangeView("3m", 3, false),
-                        new HomeController.ChartRangeView("1y", 1, true))))
+                        new PriceHistoryView.ChartRangeView("1m", 5, false),
+                        new PriceHistoryView.ChartRangeView("3m", 3, false),
+                        new PriceHistoryView.ChartRangeView("1y", 1, true))))
                 .andReturn();
         assertEquals(history.stream().map(ClosingPrice::price).toList(),
                 result.getModelAndView().getModel().get("chartPrices"));
