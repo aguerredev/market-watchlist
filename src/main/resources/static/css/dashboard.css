@@ -567,6 +567,61 @@ h3 {
     margin-top: 0.4rem;
 }
 
+.factsheet-page {
+    display: grid;
+    gap: 1.25rem;
+    max-width: 900px;
+    padding-block: 1.65rem 2.5rem;
+}
+
+.factsheet-form {
+    margin-top: 1rem;
+}
+
+.factsheet-form label,
+.factsheet-fields dt {
+    font-weight: 650;
+}
+
+.factsheet-form-controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+    margin-top: 0.65rem;
+}
+
+.factsheet-form-controls input {
+    flex: 1 1 260px;
+    min-width: 0;
+    min-height: 43px;
+    padding: 0.5rem 0.65rem;
+    border: 1px solid #b9ccd0;
+    border-radius: 8px;
+    color: var(--ink);
+    font: inherit;
+}
+
+.factsheet-fields {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr));
+    gap: 0.8rem;
+    margin-top: 1.15rem;
+}
+
+.factsheet-fields > div {
+    padding: 0.9rem;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: #f7fafb;
+}
+
+.factsheet-value {
+    margin-top: 0.3rem;
+    color: var(--accent);
+    font-weight: 650;
+    overflow-wrap: anywhere;
+}
+
 @media (max-width: 800px) {
     .page-width {
         width: min(100% - 2rem, 1320px);

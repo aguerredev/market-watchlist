@@ -1,0 +1,70 @@
+package io.github.aguerredev.market_watchlist.web;
+
+import java.io.IOException;
+import java.text.NumberFormat;
+import java.util.List;
+import java.util.Locale;
+
+import io.github.aguerredev.market_watchlist.factsheets.EtfFactsheet;
+import io.github.aguerredev.market_watchlist.factsheets.EtfFactsheetReader;
+import jakarta.servlet.http.HttpSession;
+import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.SessionAttribute;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+
+@Controller
+public class EtfFactsheetController {
+
+    static final String PATH = "/factsheets";
+    private static final String VIEW = "etf-factsheet";
+    private static final String REDIRECT = "redirect:" + PATH;
+    private static final String FACTSHEET_ATTRIBUTE = "explainedEtfFactsheet";
+
+    private final List<EtfFactsheetReader> readers;
+
+    public EtfFactsheetController(List<EtfFactsheetReader> readers) {
+        this.readers = List.copyOf(readers);
+    }
+
+    @GetMapping(PATH)
+    public String show(
+            @SessionAttribute(name = FACTSHEET_ATTRIBUTE, required = false) EtfFactsheet factsheet,
+            Model model, Locale locale) {
+        if (factsheet != null) {
+            var chargeFormat = NumberFormat.getPercentInstance(locale);
+            chargeFormat.setMaximumFractionDigits(4);
+
+            model.addAttribute("factsheet", factsheet);
+            model.addAttribute("benchmark", factsheet.benchmark().orElse(null));
+            model.addAttribute("charge", factsheet.ongoingCharge().map(chargeFormat::format).orElse(null));
+            model.addAttribute("distribution", factsheet.distribution().name().toLowerCase(Locale.ROOT));
+            model.addAttribute("replication", factsheet.replication().name().toLowerCase(Locale.ROOT));
+            model.addAttribute("hedge", factsheet.currencyHedge().name().toLowerCase(Locale.ROOT));
+        }
+
+        return VIEW;
+    }
+
+    @PostMapping(PATH)
+    public String explain(@RequestParam("url") String url, HttpSession session, RedirectAttributes redirect) {
+        session.removeAttribute(FACTSHEET_ATTRIBUTE);
+
+        try {
+            var reader = readers.stream()
+                    .filter(candidate -> candidate.supports(url))
+                    .findFirst()
+                    .orElseThrow(() -> new IllegalArgumentException("Unsupported ETF factsheet source"));
+            session.setAttribute(FACTSHEET_ATTRIBUTE, reader.read(url));
+        } catch (IllegalArgumentException exception) {
+            redirect.addFlashAttribute("factsheetError", "factsheet.error-unsupported");
+        } catch (IOException exception) {
+            redirect.addFlashAttribute("factsheetError", "factsheet.error-unavailable");
+        }
+
+        return REDIRECT;
+    }
+}

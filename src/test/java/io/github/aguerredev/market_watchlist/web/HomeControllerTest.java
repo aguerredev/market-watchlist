@@ -61,6 +61,19 @@ class HomeControllerTest {
         assertEquals(SYMBOL, redirect.asMap().get("symbol"));
     }
 
+    @Test
+    void leavesDemoListingsOutOfThePostgresWatchlist() {
+        storedWatchlist.add(new WatchlistEntry("DEMO", "Xetra"));
+        var model = new ExtendedModelMap();
+
+        controller.home("DEMO", controller.createWatchlist(), model, Locale.US);
+
+        assertEquals(List.of(), model.get("watchedQuotes"));
+        var available = (List<?>) model.get("availableQuotes");
+        assertEquals(1, available.size());
+        assertEquals(SYMBOL, ((HomeController.Listing) available.getFirst()).symbol());
+    }
+
     @ParameterizedTest
     @CsvSource({
             "0, false, false, false, false",

@@ -1,0 +1,61 @@
+package io.github.aguerredev.market_watchlist.factsheets;
+
+import java.math.BigDecimal;
+import java.net.URI;
+import java.text.Normalizer;
+import java.util.List;
+import java.util.Locale;
+import java.util.Optional;
+import java.util.regex.Pattern;
+
+public record EtfFactsheet(
+        URI source,
+        String name,
+        String isin,
+        Optional<String> benchmark,
+        Optional<BigDecimal> ongoingCharge,
+        Distribution distribution,
+        Replication replication,
+        Optional<String> baseCurrency,
+        List<String> tradingCurrencies,
+        CurrencyHedge currencyHedge) {
+
+    private static final Pattern SP_500 = Pattern.compile(
+            "^s\\s*&\\s*p\\s*500(?: (?:net |gross )?total return| price return)?$");
+    private static final Pattern NET_TOTAL_RETURN = Pattern.compile("\\bnet total return\\b");
+
+    public boolean tracksSp500() {
+        return SP_500.matcher(normalizedBenchmark()).find();
+    }
+
+    public boolean usesNetTotalReturn() {
+        return NET_TOTAL_RETURN.matcher(normalizedBenchmark()).find();
+    }
+
+    private String normalizedBenchmark() {
+        return benchmark.map(value -> Normalizer.normalize(
+                        value.replace("\u00ae", "").replace("\u2122", ""), Normalizer.Form.NFKC)
+                        .replaceAll("\\s+", " ")
+                        .strip()
+                        .toLowerCase(Locale.ROOT))
+                .orElse("");
+    }
+
+    public enum Replication {
+        PHYSICAL,
+        SYNTHETIC,
+        UNKNOWN
+    }
+
+    public enum CurrencyHedge {
+        HEDGED,
+        UNHEDGED,
+        UNKNOWN
+    }
+
+    public enum Distribution {
+        ACCUMULATING,
+        DISTRIBUTING,
+        UNKNOWN
+    }
+}

@@ -93,8 +93,9 @@ public class HomeController {
     }
 
     private List<Listing> listings() {
+        var demoListings = postgresWatchlist.isEmpty() ? SAMPLE_LISTINGS.stream() : Stream.<Listing>empty();
         return Stream.concat(
-                        SAMPLE_LISTINGS.stream(),
+                        demoListings,
                         importCatalog.stream()
                                 .flatMap(catalog -> catalog.listings().stream())
                                 .map(listing -> new Listing(
@@ -105,7 +106,10 @@ public class HomeController {
 
     @ModelAttribute(WATCHLIST_ATTRIBUTE)
     public SampleWatchlist createWatchlist() {
-        return new SampleWatchlist(SAMPLE_LISTINGS.stream().map(Listing::entry).toList());
+        var entries = postgresWatchlist.isEmpty()
+                ? SAMPLE_LISTINGS.stream().map(Listing::entry).toList()
+                : List.<WatchlistEntry>of();
+        return new SampleWatchlist(entries);
     }
 
     @GetMapping("/")
