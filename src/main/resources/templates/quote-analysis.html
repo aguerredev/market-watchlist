@@ -43,7 +43,7 @@
                 <input type="hidden" name="url" th:value="${factsheetSource}">
                 <select id="saved-listing" name="listing">
                     <option th:each="listing : ${savedListings}" th:value="${listing.providerSymbol()}"
-                            th:text="|${listing.providerSymbol()} · ${listing.currency().currencyCode}|"></option>
+                            th:text="|${listing.ticker()} · ${listing.exchange()} · ${listing.currency().currencyCode}|"></option>
                 </select>
                 <button type="submit" class="button button--primary" th:text="#{quote-analysis.submit}">Analyze</button>
             </div>
@@ -64,6 +64,21 @@
                th:text="#{quote-analysis.saved-history(${quote.closes().size()}, ${currency})}"></p>
             <p class="indicator-description" th:if="${savedSymbol != null}"
                th:text="#{quote-analysis.saved-source(${savedSymbol})}"></p>
+            <form class="factsheet-form" th:if="${switchableListings != null}"
+                  method="post" th:action="@{/quote-analysis/listing}">
+                <label for="switch-listing" th:text="#{quote-analysis.saved-select}">Saved listing</label>
+                <input type="hidden" name="url" th:value="${quote.source().toString()}">
+                <div class="factsheet-form-controls">
+                    <select id="switch-listing" name="listing">
+                        <option th:each="listing : ${switchableListings}"
+                                th:value="${listing.providerSymbol()}"
+                                th:selected="${listing.providerSymbol() == savedSymbol}"
+                                th:text="|${listing.ticker()} · ${listing.exchange()} · ${listing.currency().currencyCode}|"></option>
+                    </select>
+                    <button type="submit" class="button button--primary"
+                            th:text="#{quote-analysis.saved-switch}">Switch listing</button>
+                </div>
+            </form>
             <p class="indicator-description" th:if="${quote.extendedHistory()}"
                th:text="#{quote-analysis.history-extended}"></p>
             <p class="indicator-description" th:if="${savedSymbol == null and !quote.extendedHistory()}"

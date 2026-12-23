@@ -91,6 +91,9 @@ Opening either page makes no EODHD request. When you add a matching listing
 from that search, the app opens its price import page. A successful import
 returns to the original quote analysis and uses the saved closes of the same
 listing. If an import fails, the import page keeps the setup so you can retry.
+When several matching listings have saved closes, switch between them from
+the analysis page. The chart and indicators use the selected listing's
+own history and trading currency, with no new provider calls.
 
 The app reads the fund name, ISIN, benchmark, replication method, base
 currency, trading currencies, published ongoing charges, and dividend policy

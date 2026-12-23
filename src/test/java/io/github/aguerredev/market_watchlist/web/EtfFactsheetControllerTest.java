@@ -36,6 +36,7 @@ import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.model;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -205,5 +206,69 @@ class EtfFactsheetControllerTest {
                 .andExpect(content().string(containsString("price-history-chart")));
         verify(isharesReader, times(2)).read(source.toString());
         verify(prices).findAll("EUNL", "Xetra", eur);
+    }
+
+    @Test
+    void switchesBetweenSavedListingsWithoutReloadingTheIssuerPage() throws Exception {
+        var mvc = MockMvcBuilders.webAppContextSetup(context).build();
+        var session = new MockHttpSession();
+        var source = "https://www.ishares.com/uk/individual/en/products/251882/sample";
+        var eur = Currency.getInstance("EUR");
+        var xetra = new ImportableListing("EUNL.XETRA", "EUNL", "Xetra", eur, "Sample ETF");
+        var amsterdam = new ImportableListing("IWDA.AS", "IWDA", "AS", eur, "Sample ETF");
+        var withoutPrices = new ImportableListing("SAMPLE.XETRA", "SAMPLE", "Xetra", eur, "Sample ETF");
+
+        when(isharesReader.supports(source)).thenReturn(true);
+        when(isharesReader.read(source)).thenReturn(new EtfFactsheet(
+                URI.create(source), "Sample ETF", "IE00B4L5Y983",
+                Optional.empty(), Optional.empty(), Distribution.ACCUMULATING, EtfFactsheet.Replication.PHYSICAL,
+                Optional.empty(), List.of(), EtfFactsheet.CurrencyHedge.UNKNOWN, Optional.empty(), Optional.empty(),
+                List.of(new EtfFactsheet.Listing("EUNL", "Deutsche Boerse Xetra", "EUR"),
+                        new EtfFactsheet.Listing("IWDA", "Euronext Amsterdam", "EUR"),
+                        new EtfFactsheet.Listing("SAMPLE", "Deutsche Boerse Xetra", "EUR"))));
+        when(catalog.listings()).thenReturn(List.of(xetra, amsterdam, withoutPrices));
+        var lastDate = LocalDate.of(2026, 11, 30);
+        when(prices.latestDate("EUNL", "Xetra", eur)).thenReturn(Optional.of(lastDate));
+        when(prices.latestDate("IWDA", "AS", eur)).thenReturn(Optional.of(lastDate));
+        var xetraCloses = List.of(new ClosingPrice(lastDate, new BigDecimal("111.00")));
+        var amsterdamCloses = List.of(new ClosingPrice(lastDate.minusMonths(1), new BigDecimal("200.00")),
+                new ClosingPrice(lastDate, new BigDecimal("250.00")));
+        when(prices.findAll("EUNL", "Xetra", eur)).thenReturn(xetraCloses);
+        when(prices.findAll("IWDA", "AS", eur)).thenReturn(amsterdamCloses);
+
+        mvc.perform(post(ExternalQuoteController.PATH).session(session).param("url", source)
+                        .param("listing", xetra.providerSymbol()))
+                .andExpect(redirectedUrl(ExternalQuoteController.PATH));
+        var page = mvc.perform(get(ExternalQuoteController.PATH).session(session))
+                .andExpect(status().isOk())
+                .andExpect(model().attribute("chartPrices", List.of(new BigDecimal("111.00"))))
+                .andReturn().getResponse().getContentAsString();
+        var selector = Jsoup.parse(page).selectFirst("form[action=/quote-analysis/listing]");
+        assertNotNull(selector);
+        assertEquals(xetra.providerSymbol(), selector.selectFirst("option[selected]").val());
+        assertEquals(List.of("EUNL · Xetra · EUR", "IWDA · AS · EUR"), selector.select("option").eachText());
+
+        mvc.perform(post(selector.attr("action")).session(session).param("url", source)
+                        .param("listing", amsterdam.providerSymbol()))
+                .andExpect(redirectedUrl(ExternalQuoteController.PATH));
+        page = mvc.perform(get(ExternalQuoteController.PATH).session(session))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Using saved closing prices for IWDA.AS.")))
+                .andExpect(model().attribute("chartPrices", List.of(new BigDecimal("200.00"), new BigDecimal("250.00"))))
+                .andExpect(content().string(containsString("+25.00%")))
+                .andReturn().getResponse().getContentAsString();
+        assertEquals(amsterdam.providerSymbol(), Jsoup.parse(page).selectFirst("#switch-listing option[selected]").val());
+
+        mvc.perform(post(ExternalQuoteController.LISTING_PATH).session(session).param("url", source)
+                        .param("listing", "UNRELATED.XETRA"))
+                .andExpect(redirectedUrl(ExternalQuoteController.PATH));
+        mvc.perform(get(ExternalQuoteController.PATH).session(session))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("The chart still shows the previous listing.")))
+                .andExpect(content().string(containsString("Using saved closing prices for IWDA.AS.")));
+
+        verify(isharesReader).read(source);
+        verify(quoteReader).supports(source);
+        verifyNoMoreInteractions(quoteReader);
     }
 }
