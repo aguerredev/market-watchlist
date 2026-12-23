@@ -100,8 +100,10 @@ public class ExternalQuoteController {
                     return;
                 }
                 redirect.addFlashAttribute("quoteError", "quote-analysis.saved-no-closes");
+                redirect.addFlashAttribute("listingToImport", listing.providerSymbol());
             } else if (choices.isEmpty()) {
                 redirect.addFlashAttribute("quoteError", "quote-analysis.saved-no-listing");
+                redirect.addFlashAttribute("missingListingIsin", factsheet.isin());
             }
             if (!choices.isEmpty()) {
                 redirect.addFlashAttribute("savedListings", choices);

@@ -25,9 +25,11 @@
             </nav>
 
             <nav class="language-switch" th:aria-label="#{home.language}">
-                <a th:href="${symbol == null} ? @{${pagePath}(lang='en-US')} : @{${pagePath}(symbol=${symbol},lang='en-US')}"
+                <a th:href="${searchPrefill != null} ? @{${pagePath}(query=${searchPrefill},lang='en-US')}
+                              : (${symbol == null} ? @{${pagePath}(lang='en-US')} : @{${pagePath}(symbol=${symbol},lang='en-US')})"
                    lang="en" th:attr="aria-current=${#locale.language == 'en' ? 'true' : null}">English</a>
-                <a th:href="${symbol == null} ? @{${pagePath}(lang='es-ES')} : @{${pagePath}(symbol=${symbol},lang='es-ES')}"
+                <a th:href="${searchPrefill != null} ? @{${pagePath}(query=${searchPrefill},lang='es-ES')}
+                              : (${symbol == null} ? @{${pagePath}(lang='es-ES')} : @{${pagePath}(symbol=${symbol},lang='es-ES')})"
                    lang="es" th:attr="aria-current=${#locale.language == 'es' ? 'true' : null}">Espa&ntilde;ol</a>
             </nav>
         </div>
