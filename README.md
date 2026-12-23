@@ -67,6 +67,22 @@ starts with both sample listings, serves prices from memory, and stores
 watchlist changes in the HTTP session. The demo runs without a database
 or an API token. The chart loads Chart.js from jsDelivr in the browser.
 
+## Explain an ETF
+
+Open **Explain an ETF** and paste a public product URL from Vanguard UK
+Professional or Vanguard Germany. For example, use the
+[Vanguard S&P 500 UCITS ETF page](https://www.vanguard.co.uk/professional/product/etf/equity/9694/IE00BFMXXD54).
+
+The app reads the fund name, ISIN, benchmark, replication method, base
+currency, trading currencies, published ongoing charges, and dividend policy
+when the page provides them. The explainer shows currency hedging when the
+issuer identifies it in the share-class name. Explanations are available
+in English and Spanish, with a link back to the original page. Missing
+values are marked as unavailable. The ETF explainer fetches the issuer page and uses its published benchmark
+name to explain recognized indices and return conventions. It works alongside
+EODHD search and imports with both profiles, and it also works independently
+of EODHD and PostgreSQL in demo mode.
+
 ## Run with PostgreSQL
 
 Start PostgreSQL 17 with Docker Compose and activate the `postgres` profile:
@@ -230,7 +246,9 @@ flowchart LR
 ```
 
 Schema migrations live in `src/main/resources/db/migration/`.
-The `postgres` profile also loads sample data from `src/main/resources/db/demo/`.
+The live watchlist lists registered ETFs. The optional demo uses fictitious
+listings, and the original seed migration remains available for existing
+PostgreSQL databases.
 Repositories load their queries from `src/main/resources/sql/` at startup.
 
 Closing prices are stored independently of watchlist membership. Removing a

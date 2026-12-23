@@ -18,6 +18,9 @@
                 <a class="button button--secondary" th:href="@{/imports}" th:text="#{import.title}">Import closing prices</a>
             </div>
 
+            <a class="button button--secondary" th:href="@{/factsheets}"
+               th:text="#{factsheet.title}">Explain an ETF</a>
+
             <nav class="language-switch" th:aria-label="#{home.language}">
                 <a th:href="@{/(symbol=${selectedSymbol},lang='en-US')}" lang="en"
                    th:attr="aria-current=${#locale.language == 'en' ? 'true' : null}">English</a>
