@@ -95,10 +95,13 @@ of EODHD and PostgreSQL in demo mode.
 Open **Analyze a quote** and paste a public Vanguard UK Professional or
 Vanguard Germany ETF product page, such as the VUAA page linked above.
 The app reads the dated **Market price** column and its trading currency
-from the historical prices table. It displays the latest close, a chart, and
-the 10- and 40-week moving averages when enough consecutive completed weeks
-are available. A short table still produces a chart and shows how many weeks
-are available. Images and net asset values do not supply market closing prices.
+from the historical prices table. It then requests the extended market price
+series used by the issuer site. It uses that series when exactly one listing
+matches the currency, dates, and closing prices from the page. If the extended
+data is unavailable or the match is ambiguous, the app keeps the public table.
+The page displays the latest close, a chart, and the 10- and 40-week moving
+averages when enough consecutive completed weeks are available. A short
+table still produces a chart and shows how many weeks are available.
 
 The analysis stays in the user session and runs without PostgreSQL or
 EODHD. The source determines the history length and the currency, so the same

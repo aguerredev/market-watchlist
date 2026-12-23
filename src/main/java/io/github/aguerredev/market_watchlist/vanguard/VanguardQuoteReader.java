@@ -42,7 +42,7 @@ public class VanguardQuoteReader implements ExternalQuoteReader {
     @Override
     public Optional<ExternalQuoteHistory> read(String url) throws IOException {
         var source = VanguardProductPage.supportedSource(url);
-        return parse(source, VanguardProductPage.fetch(source));
+        return parse(source, VanguardProductPage.fetch(source)).map(VanguardMarketHistory::extend);
     }
 
     static Optional<ExternalQuoteHistory> parse(URI source, Document document) {
@@ -81,7 +81,7 @@ public class VanguardQuoteReader implements ExternalQuoteReader {
             var currency = Currency.getInstance(currencyMatch.group(1).toUpperCase(Locale.ROOT));
             var closes = readCloses(table, dateIndex, marketIndex, german);
             return closes.isEmpty() ? Optional.empty()
-                    : Optional.of(new ExternalQuoteHistory(source, name, currency, closes.values().stream().toList()));
+                    : Optional.of(new ExternalQuoteHistory(source, name, currency, closes.values().stream().toList(), false));
         } catch (IllegalArgumentException | DateTimeParseException exception) {
             return Optional.empty();
         }
