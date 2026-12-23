@@ -638,6 +638,98 @@ h3 {
     overflow-wrap: anywhere;
 }
 
+.quote-analysis-page,
+.quote-analysis-result {
+    display: grid;
+    gap: 1rem;
+    min-width: 0;
+}
+
+.quote-analysis-page {
+    max-width: 1120px;
+    padding-block: 1.65rem 2.5rem;
+}
+
+.quote-analysis-heading {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 1rem 1.5rem;
+}
+
+.quote-analysis-heading > div:first-child {
+    min-width: 0;
+    flex: 1 1 420px;
+}
+
+.quote-analysis-summary h1 {
+    font-size: clamp(1.45rem, 3.2vw, 2.25rem);
+    line-height: 1.2;
+    letter-spacing: -0.035em;
+    overflow-wrap: anywhere;
+}
+
+.quote-analysis-actions,
+.quote-analysis-source {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.45rem 0.85rem;
+}
+
+.quote-analysis-source {
+    margin-top: 0.85rem;
+}
+
+.quote-analysis-summary .quote-metrics {
+    margin-top: 0.85rem;
+    padding-top: 0;
+    border-top: 0;
+}
+
+.quote-listing-form select,
+.quote-analysis-page #saved-listing {
+    max-width: 100%;
+    min-height: 43px;
+    padding: 0.45rem 0.55rem;
+    border: 1px solid #b9ccd0;
+    border-radius: 8px;
+    background: var(--surface);
+    color: var(--ink);
+}
+
+.quote-analysis-result .chart-frame {
+    height: clamp(255px, 42vw, 430px);
+}
+
+.quote-performance-grid {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+    font-variant-numeric: tabular-nums;
+}
+
+.quote-performance-grid .factsheet-value:first-of-type {
+    font-size: 1.35rem;
+}
+
+.quote-performance-help {
+    margin-top: 1rem;
+}
+
+.quote-performance-help summary {
+    color: var(--accent);
+    font-size: 0.9rem;
+    font-weight: 650;
+    cursor: pointer;
+}
+
+.quote-analysis-indicators {
+    display: grid;
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    gap: 1rem;
+    align-items: start;
+}
+
 @media (max-width: 800px) {
     .page-width {
         width: min(100% - 2rem, 1320px);
@@ -651,6 +743,10 @@ h3 {
 
     .watchlist-items {
         grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr));
+    }
+
+    .quote-analysis-indicators {
+        grid-template-columns: minmax(0, 1fr);
     }
 }
 

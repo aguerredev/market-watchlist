@@ -59,6 +59,11 @@ unavailable.
 
 ## Analyze a quote from a URL
 
+The analysis opens with the selected quote, latest close, and price chart.
+Period returns and drawdowns sit below the chart, followed by the weekly
+moving averages and 52-week range. Use **Analyze another URL** to start a new
+analysis from the same page.
+
 **Vanguard.** Paste a supported product page. The app reads the dated
 **Market price** column and its trading currency. It uses the issuer's
 extended history when a single listing matches the dates, prices, and
