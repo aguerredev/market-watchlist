@@ -35,6 +35,12 @@
             <a th:href="${factsheet.source().toString()}" th:text="#{factsheet.source}">View the original product page</a>
         </p>
 
+        <form class="factsheet-form" method="post" th:action="@{/quote-analysis}">
+            <input type="hidden" name="url" th:value="${factsheet.source().toString()}">
+            <button type="submit" class="button button--secondary"
+                    th:text="#{factsheet.analyze-quote}">Analyze this quote</button>
+        </form>
+
         <dl class="factsheet-fields">
             <div>
                 <dt th:text="#{factsheet.isin}">ISIN</dt>

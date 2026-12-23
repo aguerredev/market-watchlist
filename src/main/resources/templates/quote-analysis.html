@@ -40,6 +40,12 @@
             <p class="indicator-meta">
                 <a th:href="${quote.source().toString()}" th:text="#{quote-analysis.source}">Open source page</a>
             </p>
+            <form class="factsheet-form" method="post" th:action="@{/factsheets}">
+                <input type="hidden" name="url" th:value="${quote.source().toString()}">
+                <button type="submit" class="button button--secondary"
+                        th:text="#{quote-analysis.explain-etf}">Explain this ETF</button>
+            </form>
+
             <dl class="factsheet-fields">
                 <div>
                     <dt th:text="#{home.latest-close}">Latest close</dt>

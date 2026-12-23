@@ -100,7 +100,8 @@ of EODHD and PostgreSQL in demo mode.
 Open **Analyze a quote** and paste a public Vanguard UK Professional or
 Vanguard Germany ETF product page, such as the VUAA page linked above.
 The app reads the dated **Market price** column and its trading currency
-from the historical prices table. It then requests the extended market price
+from the historical prices table. A result in either view can open the other
+view with the same product URL. Quote Analysis then requests the extended market price
 series used by the issuer site. It uses that series when exactly one listing
 matches the currency, dates, and closing prices from the page. If the extended
 data is unavailable or the match is ambiguous, the app keeps the public table.

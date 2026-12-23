@@ -3,12 +3,17 @@ package io.github.aguerredev.market_watchlist.web;
 import java.math.BigDecimal;
 import java.net.URI;
 import java.time.LocalDate;
+import java.util.Currency;
 import java.util.List;
 import java.util.Optional;
 
 import io.github.aguerredev.market_watchlist.factsheets.EtfFactsheet;
 import io.github.aguerredev.market_watchlist.factsheets.EtfFactsheet.Distribution;
 import io.github.aguerredev.market_watchlist.factsheets.VanguardFactsheetReader;
+import io.github.aguerredev.market_watchlist.quotes.ClosingPrice;
+import io.github.aguerredev.market_watchlist.quotes.ExternalQuoteHistory;
+import io.github.aguerredev.market_watchlist.vanguard.VanguardQuoteReader;
+import org.jsoup.Jsoup;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -18,6 +23,8 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
 
 import static org.hamcrest.Matchers.containsString;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
@@ -39,6 +46,9 @@ class EtfFactsheetControllerTest {
 
     @MockitoBean
     private VanguardFactsheetReader reader;
+
+    @MockitoBean
+    private VanguardQuoteReader quoteReader;
 
     @Test
     void explainsAnEtfAndSwitchesLanguagesWithoutFetchingAgain() throws Exception {
@@ -86,5 +96,49 @@ class EtfFactsheetControllerTest {
         verify(reader).supports(SOURCE.toString());
         verify(reader).read(SOURCE.toString());
         verifyNoMoreInteractions(reader);
+    }
+
+    @Test
+    void opensTheOtherResultUsingThePublishedSourceUrlInBothDirections() throws Exception {
+        var mvc = MockMvcBuilders.webAppContextSetup(context).build();
+        var session = new MockHttpSession();
+        var source = SOURCE.toString();
+        when(reader.supports(source)).thenReturn(true);
+        when(reader.read(source)).thenReturn(new EtfFactsheet(
+                SOURCE, "Vanguard ETF", "IE00BFMXXD54", Optional.empty(), Optional.empty(),
+                Distribution.ACCUMULATING, EtfFactsheet.Replication.PHYSICAL, Optional.empty(), List.of(),
+                EtfFactsheet.CurrencyHedge.UNKNOWN, Optional.empty(), Optional.empty()));
+        when(quoteReader.supports(source)).thenReturn(true);
+        when(quoteReader.read(source)).thenReturn(Optional.of(new ExternalQuoteHistory(
+                SOURCE, "Vanguard ETF", Currency.getInstance("GBP"),
+                List.of(new ClosingPrice(LocalDate.of(2026, 11, 30), new BigDecimal("110.00"))), false)));
+
+        mvc.perform(post(PATH).session(session).param("url", source))
+                .andExpect(redirectedUrl(PATH));
+        var factsheet = mvc.perform(get(PATH).session(session))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        var analyze = Jsoup.parse(factsheet).selectFirst("article form[action=/quote-analysis][method=post]");
+        assertNotNull(analyze);
+        assertEquals("Analyze this quote", analyze.selectFirst("button").text());
+        assertEquals(source, analyze.selectFirst("input[name=url]").val());
+
+        mvc.perform(post(analyze.attr("action")).session(session).param("url", analyze.selectFirst("input[name=url]").val()))
+                .andExpect(redirectedUrl(ExternalQuoteController.PATH));
+        var quote = mvc.perform(get(ExternalQuoteController.PATH).session(session).param("lang", "es-ES"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Cierres publicados: 1.")))
+                .andReturn().getResponse().getContentAsString();
+        var explain = Jsoup.parse(quote).selectFirst("article form[action=/factsheets][method=post]");
+        assertNotNull(explain);
+        assertEquals("Entender este ETF", explain.selectFirst("button").text());
+        assertEquals(source, explain.selectFirst("input[name=url]").val());
+
+        mvc.perform(post(explain.attr("action")).session(session).param("url", explain.selectFirst("input[name=url]").val()))
+                .andExpect(redirectedUrl(PATH));
+        mvc.perform(get(PATH).session(session).param("lang", "es-ES"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("IE00BFMXXD54")))
+                .andExpect(content().string(containsString("Analizar esta cotización")));
     }
 }
