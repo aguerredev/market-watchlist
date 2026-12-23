@@ -47,8 +47,10 @@ selected listing.
 The explainer accepts public product pages from Vanguard UK Professional,
 Vanguard Germany, and iShares UK. It displays the fund name, ISIN, benchmark,
 replication method, base and trading currencies, ongoing charges, dividend
-policy, and hedging when the source provides those fields. It explains
-recognized benchmarks and return conventions, and links to the original page.
+policy, and hedging when the source provides those fields. The page
+groups those values under fund details, costs and currencies, and portfolio
+exposure. Open each group's explanation for definitions and examples.
+The explainer also links to the issuer's original product page.
 
 The concentration figure adds the published weights of up to ten of the
 largest positions and shows the number of positions and snapshot date.

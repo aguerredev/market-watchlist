@@ -82,7 +82,7 @@ class EtfFactsheetControllerTest {
         mvc.perform(post(PATH).session(session).param("url", SOURCE.toString()))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl(PATH));
-        mvc.perform(get(PATH).session(session))
+        var page = mvc.perform(get(PATH).session(session))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("IE00BFMXXD54")))
                 .andExpect(content().string(containsString("0.07%")))
@@ -94,7 +94,14 @@ class EtfFactsheetControllerTest {
                 .andExpect(content().string(containsString("Holdings as of Nov 30, 2026")))
                 .andExpect(content().string(containsString("Allocation as of Oct 30, 2026")))
                 .andExpect(content().string(containsString("United States")))
-                .andExpect(content().string(containsString("80.5%")));
+                .andExpect(content().string(containsString("80.5%")))
+                .andReturn().getResponse().getContentAsString();
+        var document = Jsoup.parse(page);
+        assertEquals(List.of("Fund and benchmark", "Costs, dividends, and currencies", "Portfolio exposure"),
+                document.select(".factsheet-result section h2").eachText());
+        assertEquals(3, document.select(".factsheet-result details:not([open])").size());
+        assertEquals(0, document.select(".factsheet-section-fields .indicator-description").size());
+        assertEquals(1, document.select(".factsheet-help dd:contains(representative sample)").size());
         mvc.perform(get(PATH).session(session).param("lang", "es-ES"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("Índice de referencia")))
