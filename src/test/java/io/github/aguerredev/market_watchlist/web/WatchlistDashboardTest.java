@@ -16,17 +16,21 @@ import io.github.aguerredev.market_watchlist.quotes.eodhd.ImportListingCatalog;
 import io.github.aguerredev.market_watchlist.quotes.eodhd.ImportableListing;
 import io.github.aguerredev.market_watchlist.watchlist.WatchlistEntry;
 import io.github.aguerredev.market_watchlist.watchlist.WatchlistStore;
+import org.jsoup.Jsoup;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
+import org.springframework.web.servlet.resource.ResourceUrlEncodingFilter;
 
 import static org.hamcrest.Matchers.containsString;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -44,6 +48,9 @@ class WatchlistDashboardTest {
     @Autowired
     private WebApplicationContext context;
 
+    @Autowired
+    private FilterRegistrationBean<ResourceUrlEncodingFilter> resourceUrlEncodingFilter;
+
     @MockitoBean
     private WatchlistStore watchlist;
 
@@ -57,7 +64,9 @@ class WatchlistDashboardTest {
 
     @BeforeEach
     void setUp() {
-        mvc = MockMvcBuilders.webAppContextSetup(context).build();
+        mvc = MockMvcBuilders.webAppContextSetup(context)
+                .addFilters(resourceUrlEncodingFilter.getFilter())
+                .build();
         var lastFriday = LocalDate.now(ZoneOffset.UTC)
                 .with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
                 .minusDays(3);
@@ -76,7 +85,6 @@ class WatchlistDashboardTest {
     void placesThePriceAndChartBeforeTheWeeklyComparison() throws Exception {
         var response = mvc.perform(get("/").param("symbol", LISTING.providerSymbol()))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString("/css/dashboard.css")))
                 .andExpect(content().string(containsString("10-week simple moving average")))
                 .andExpect(content().string(containsString("52-week closing range")))
                 .andExpect(content().string(containsString("The available price history covers less than 52 weeks")))
@@ -91,7 +99,12 @@ class WatchlistDashboardTest {
         assertTrue(response.indexOf("class=\"quote-metrics\"") < response.indexOf("id=\"price-history-chart\""));
         assertTrue(response.indexOf("id=\"price-history-chart\"") < response.indexOf("class=\"weekly-grid\""));
 
-        mvc.perform(get("/css/dashboard.css"))
+        var stylesheet = Jsoup.parse(response).selectFirst("link[rel=stylesheet]");
+        assertNotNull(stylesheet);
+        var stylesheetUrl = stylesheet.attr("href");
+        assertTrue(stylesheetUrl.matches("/css/dashboard-[a-f0-9]+\\.css"), stylesheetUrl);
+
+        mvc.perform(get(stylesheetUrl))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("@media (max-width: 520px)")));
     }

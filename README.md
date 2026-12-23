@@ -27,6 +27,8 @@ Open [localhost:8080](http://localhost:8080/). The default `demo` profile
 starts with both sample listings, serves prices from memory, and stores
 watchlist changes in the HTTP session. The demo runs without a database
 or an API token. The chart loads Chart.js from jsDelivr in the browser.
+The app versions stylesheet URLs by content, so a normal page reload after
+restarting with an updated stylesheet picks up the new CSS.
 
 The shared header links to the watchlist, quote analysis, and ETF explainer
 from every page. With the PostgreSQL and EODHD profiles active, it also links
