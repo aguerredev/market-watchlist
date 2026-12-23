@@ -1,6 +1,7 @@
 package io.github.aguerredev.market_watchlist.web;
 
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 
 import io.github.aguerredev.market_watchlist.factsheets.EtfFactsheet;
@@ -31,6 +32,17 @@ class SavedEtfQuotes {
                 .toList();
     }
 
+    List<ImportableListing> listingsWithHistory(EtfFactsheet factsheet, ImportableListing current) {
+        return matchingListings(factsheet).stream()
+                .filter(listing -> listing.equals(current) || hasHistory(listing))
+                .toList();
+    }
+
+    private boolean hasHistory(ImportableListing listing) {
+        return prices.flatMap(repository -> repository.latestDate(
+                listing.ticker(), listing.exchange(), listing.currency())).isPresent();
+    }
+
     Optional<ExternalQuoteHistory> history(EtfFactsheet factsheet, ImportableListing listing) {
         return prices.map(repository -> repository.findAll(listing.ticker(), listing.exchange(), listing.currency()))
                 .filter(closes -> !closes.isEmpty())
@@ -43,7 +55,11 @@ class SavedEtfQuotes {
     }
 
     private static boolean matches(EtfFactsheet.Listing published, ImportableListing saved) {
-        var market = published.exchange().equalsIgnoreCase("Deutsche Boerse Xetra") ? "Xetra" : published.exchange();
+        var market = switch (published.exchange().toLowerCase(Locale.ROOT)) {
+            case "deutsche boerse xetra" -> "Xetra";
+            case "euronext amsterdam" -> "AS";
+            default -> published.exchange();
+        };
         return published.ticker().equalsIgnoreCase(saved.ticker()) && market.equalsIgnoreCase(saved.exchange())
                 && published.currency().equals(saved.currency().getCurrencyCode());
     }
