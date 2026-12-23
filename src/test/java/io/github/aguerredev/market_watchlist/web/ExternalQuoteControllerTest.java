@@ -75,7 +75,7 @@ class ExternalQuoteControllerTest {
     }
 
     @Test
-    void displaysAllPeriodReturnsUsingTheLatestCloseOnOrBeforeEachCutoff() throws Exception {
+    void displaysReturnsAndDrawdownsUsingTheSameStartForEachPeriod() throws Exception {
         var mvc = MockMvcBuilders.webAppContextSetup(context).build();
         var session = new MockHttpSession();
         when(reader.supports(SOURCE.toString())).thenReturn(true);
@@ -95,9 +95,12 @@ class ExternalQuoteControllerTest {
         var rows = Jsoup.parse(page).select("section[aria-labelledby=period-returns-title] dl > div");
 
         assertEquals(List.of(
-                "1 month +10.00% From Aug 30, 2024 to Sep 30, 2024.",
-                "3 months -12.00% From Jun 28, 2024 to Sep 30, 2024.",
-                "1 year 0.00% From Sep 29, 2023 to Sep 30, 2024."),
+                "1 month +10.00% From Aug 30, 2024 to Sep 30, 2024. "
+                        + "Maximum drawdown: 0.00% No closing price fell below an earlier close in this period.",
+                "3 months -12.00% From Jun 28, 2024 to Sep 30, 2024. "
+                        + "Maximum drawdown: -24.00% Peak close: Jun 28, 2024. Low close: Jul 1, 2024.",
+                "1 year 0.00% From Sep 29, 2023 to Sep 30, 2024. "
+                        + "Maximum drawdown: -24.00% Peak close: Jun 28, 2024. Low close: Jul 1, 2024."),
                 rows.eachText());
     }
 }
