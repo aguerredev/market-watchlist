@@ -112,6 +112,11 @@ window, the dates covered, and the latest close's position between those
 endpoints. That position expresses distance through the range. When there
 are fewer than 52 weeks of available prices, the range uses the shorter history.
 
+Price returns for 1 month, 3 months, and 1 year compare the latest close
+with the last available close on or before each period's start date. The
+page shows both closing dates and marks periods with insufficient history.
+Price return excludes cash distributions.
+
 The analysis stays in the user session and runs without PostgreSQL or
 EODHD. The source determines the history length and the currency, so the same
 fund can show a different listing currency on the two supported sites.

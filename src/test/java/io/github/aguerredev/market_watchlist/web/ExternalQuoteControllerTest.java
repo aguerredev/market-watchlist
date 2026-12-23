@@ -10,6 +10,7 @@ import java.util.Optional;
 import io.github.aguerredev.market_watchlist.quotes.ClosingPrice;
 import io.github.aguerredev.market_watchlist.quotes.ExternalQuoteHistory;
 import io.github.aguerredev.market_watchlist.vanguard.VanguardQuoteReader;
+import org.jsoup.Jsoup;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -19,6 +20,7 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
 
 import static org.hamcrest.Matchers.containsString;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -58,6 +60,7 @@ class ExternalQuoteControllerTest {
                 .andExpect(content().string(containsString("Published closes: 2. Trading currency: GBP.")))
                 .andExpect(content().string(containsString("Available consecutive weeks: 1. Required for this average: 40.")))
                 .andExpect(content().string(containsString("52-week closing range")))
+                .andExpect(content().string(containsString("Not enough price history for this period.")))
                 .andExpect(content().string(containsString("Closes from Jan 2, 2020 to Jan 3, 2020.")))
                 .andExpect(content().string(containsString("The available price history covers less than 52 weeks.")))
                 .andExpect(content().string(containsString("The latest close is 100.00% of the way")));
@@ -65,8 +68,36 @@ class ExternalQuoteControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("Cierres publicados: 2. Divisa de cotización: GBP.")))
                 .andExpect(content().string(containsString("Rango de cierres de 52 semanas")))
+                .andExpect(content().string(containsString("El historial de precios no alcanza para este período.")))
                 .andExpect(content().string(containsString("La rentabilidad de pasar de 100 a 140")));
 
         verify(reader).read(SOURCE.toString());
+    }
+
+    @Test
+    void displaysAllPeriodReturnsUsingTheLatestCloseOnOrBeforeEachCutoff() throws Exception {
+        var mvc = MockMvcBuilders.webAppContextSetup(context).build();
+        var session = new MockHttpSession();
+        when(reader.supports(SOURCE.toString())).thenReturn(true);
+        when(reader.read(SOURCE.toString())).thenReturn(Optional.of(new ExternalQuoteHistory(
+                SOURCE, "Sample ETF", Currency.getInstance("GBP"), List.of(
+                        new ClosingPrice(LocalDate.of(2023, 9, 29), new BigDecimal("110.00")),
+                        new ClosingPrice(LocalDate.of(2024, 6, 28), new BigDecimal("125.00")),
+                        new ClosingPrice(LocalDate.of(2024, 7, 1), new BigDecimal("95.00")),
+                        new ClosingPrice(LocalDate.of(2024, 8, 30), new BigDecimal("100.00")),
+                        new ClosingPrice(LocalDate.of(2024, 9, 30), new BigDecimal("110.00"))), true)));
+
+        mvc.perform(post(ExternalQuoteController.PATH).session(session).param("url", SOURCE.toString()))
+                .andExpect(redirectedUrl(ExternalQuoteController.PATH));
+        var page = mvc.perform(get(ExternalQuoteController.PATH).session(session))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        var rows = Jsoup.parse(page).select("section[aria-labelledby=period-returns-title] dl > div");
+
+        assertEquals(List.of(
+                "1 month +10.00% From Aug 30, 2024 to Sep 30, 2024.",
+                "3 months -12.00% From Jun 28, 2024 to Sep 30, 2024.",
+                "1 year 0.00% From Sep 29, 2023 to Sep 30, 2024."),
+                rows.eachText());
     }
 }
