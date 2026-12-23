@@ -9,9 +9,13 @@ import java.util.Optional;
 
 import io.github.aguerredev.market_watchlist.factsheets.EtfFactsheet;
 import io.github.aguerredev.market_watchlist.factsheets.EtfFactsheet.Distribution;
+import io.github.aguerredev.market_watchlist.factsheets.ISharesFactsheetReader;
 import io.github.aguerredev.market_watchlist.factsheets.VanguardFactsheetReader;
 import io.github.aguerredev.market_watchlist.quotes.ClosingPrice;
 import io.github.aguerredev.market_watchlist.quotes.ExternalQuoteHistory;
+import io.github.aguerredev.market_watchlist.quotes.PostgresClosingPriceRepository;
+import io.github.aguerredev.market_watchlist.quotes.eodhd.ImportListingCatalog;
+import io.github.aguerredev.market_watchlist.quotes.eodhd.ImportableListing;
 import io.github.aguerredev.market_watchlist.vanguard.VanguardQuoteReader;
 import org.jsoup.Jsoup;
 import org.junit.jupiter.api.Test;
@@ -25,6 +29,7 @@ import org.springframework.web.context.WebApplicationContext;
 import static org.hamcrest.Matchers.containsString;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
@@ -50,6 +55,15 @@ class EtfFactsheetControllerTest {
     @MockitoBean
     private VanguardQuoteReader quoteReader;
 
+    @MockitoBean
+    private ISharesFactsheetReader isharesReader;
+
+    @MockitoBean
+    private ImportListingCatalog catalog;
+
+    @MockitoBean
+    private PostgresClosingPriceRepository prices;
+
     @Test
     void explainsAnEtfAndSwitchesLanguagesWithoutFetchingAgain() throws Exception {
         var mvc = MockMvcBuilders.webAppContextSetup(context).build();
@@ -62,7 +76,7 @@ class EtfFactsheetControllerTest {
                 EtfFactsheet.CurrencyHedge.UNKNOWN, Optional.of(new EtfFactsheet.HoldingsConcentration(
                         5, new BigDecimal("0.357"), LocalDate.of(2026, 11, 30))),
                 Optional.of(new EtfFactsheet.CountryAllocation(LocalDate.of(2026, 10, 30),
-                        List.of(new EtfFactsheet.CountryWeight("United States", new BigDecimal("0.805")))))));
+                        List.of(new EtfFactsheet.CountryWeight("United States", new BigDecimal("0.805"))))), List.of()));
 
         mvc.perform(post(PATH).session(session).param("url", SOURCE.toString()))
                 .andExpect(status().is3xxRedirection())
@@ -107,7 +121,7 @@ class EtfFactsheetControllerTest {
         when(reader.read(source)).thenReturn(new EtfFactsheet(
                 SOURCE, "Vanguard ETF", "IE00BFMXXD54", Optional.empty(), Optional.empty(),
                 Distribution.ACCUMULATING, EtfFactsheet.Replication.PHYSICAL, Optional.empty(), List.of(),
-                EtfFactsheet.CurrencyHedge.UNKNOWN, Optional.empty(), Optional.empty()));
+                EtfFactsheet.CurrencyHedge.UNKNOWN, Optional.empty(), Optional.empty(), List.of()));
         when(quoteReader.supports(source)).thenReturn(true);
         when(quoteReader.read(source)).thenReturn(Optional.of(new ExternalQuoteHistory(
                 SOURCE, "Vanguard ETF", Currency.getInstance("GBP"),
@@ -140,5 +154,56 @@ class EtfFactsheetControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("IE00BFMXXD54")))
                 .andExpect(content().string(containsString("Analizar esta cotización")));
+    }
+
+    @Test
+    void analyzesSavedMarketClosesForThePublishedListing() throws Exception {
+        var mvc = MockMvcBuilders.webAppContextSetup(context).build();
+        var session = new MockHttpSession();
+        var source = URI.create("https://www.ishares.com/uk/individual/en/products/251882/ishares-msci-world-ucits-etf-acc-fund");
+        when(isharesReader.supports(source.toString())).thenReturn(true);
+        when(isharesReader.read(source.toString())).thenReturn(new EtfFactsheet(
+                source, "iShares Core MSCI World UCITS ETF", "IE00B4L5Y983",
+                Optional.empty(), Optional.empty(), Distribution.ACCUMULATING, EtfFactsheet.Replication.PHYSICAL,
+                Optional.empty(), List.of(), EtfFactsheet.CurrencyHedge.UNKNOWN, Optional.empty(), Optional.empty(),
+                List.of(new EtfFactsheet.Listing("EUNL", "Deutsche Boerse Xetra", "EUR"))));
+
+        mvc.perform(post(ExternalQuoteController.PATH).session(session).param("url", source.toString()))
+                .andExpect(redirectedUrl(ExternalQuoteController.PATH));
+        var quote = mvc.perform(get(ExternalQuoteController.PATH).session(session))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("This source requires saved market prices.")))
+                .andReturn().getResponse().getContentAsString();
+        var explain = Jsoup.parse(quote).selectFirst("form[action=/factsheets][method=post]");
+        assertNotNull(explain);
+        assertEquals(source.toString(), explain.selectFirst("input[name=url]").val());
+
+        mvc.perform(post(explain.attr("action")).session(session).param("url", source.toString()))
+                .andExpect(redirectedUrl(PATH));
+        var factsheet = mvc.perform(get(PATH).session(session))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("IE00B4L5Y983")))
+                .andReturn().getResponse().getContentAsString();
+        var analyze = Jsoup.parse(factsheet).selectFirst("article form[action=/quote-analysis]");
+        assertNotNull(analyze);
+        assertEquals(source.toString(), analyze.selectFirst("input[name=url]").val());
+
+        var eur = Currency.getInstance("EUR");
+        when(catalog.listings()).thenReturn(List.of(
+                new ImportableListing("EUNL.LSE", "EUNL", "LSE", eur, "Different listing"),
+                new ImportableListing("EUNL.XETRA", "EUNL", "Xetra", eur, "iShares MSCI World")));
+        when(prices.findAll("EUNL", "Xetra", eur)).thenReturn(List.of(
+                new ClosingPrice(LocalDate.of(2026, 11, 27), new BigDecimal("110.00")),
+                new ClosingPrice(LocalDate.of(2026, 11, 30), new BigDecimal("111.00"))));
+
+        mvc.perform(post(analyze.attr("action")).session(session).param("url", source.toString()))
+                .andExpect(redirectedUrl(ExternalQuoteController.PATH));
+        mvc.perform(get(ExternalQuoteController.PATH).session(session))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Using saved closing prices for EUNL.XETRA.")))
+                .andExpect(content().string(containsString("Saved closes: 2. Trading currency: EUR.")))
+                .andExpect(content().string(containsString("price-history-chart")));
+        verify(isharesReader, times(2)).read(source.toString());
+        verify(prices).findAll("EUNL", "Xetra", eur);
     }
 }

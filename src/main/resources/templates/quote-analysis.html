@@ -19,7 +19,7 @@
             <div class="factsheet-form-controls">
                 <input id="quote-analysis-url" name="url" type="url" required maxlength="2048"
                        aria-describedby="quote-analysis-hint"
-                       th:value="${quote != null ? quote.source().toString() : ''}">
+                       th:value="${quote != null ? quote.source().toString() : factsheetSource}">
                 <button class="button button--primary" type="submit"
                         th:text="#{quote-analysis.submit}">Analyze</button>
             </div>
@@ -27,15 +27,36 @@
 
         <p class="status-message" th:if="${quoteError != null}" role="alert"
            th:text="${#messages.msg(quoteError)}"></p>
+        <form class="factsheet-form" method="post" th:action="@{/quote-analysis}" th:if="${savedListings != null}">
+            <label for="saved-listing" th:text="#{quote-analysis.saved-select}">Saved listing</label>
+            <div class="factsheet-form-controls">
+                <input type="hidden" name="url" th:value="${factsheetSource}">
+                <select id="saved-listing" name="listing">
+                    <option th:each="listing : ${savedListings}" th:value="${listing.providerSymbol()}"
+                            th:text="|${listing.providerSymbol()} · ${listing.currency().currencyCode}|"></option>
+                </select>
+                <button type="submit" class="button button--primary" th:text="#{quote-analysis.submit}">Analyze</button>
+            </div>
+        </form>
+        <form class="factsheet-form" method="post" th:action="@{/factsheets}" th:if="${factsheetSource != null}">
+            <input type="hidden" name="url" th:value="${factsheetSource}">
+            <button type="submit" class="button button--secondary"
+                    th:text="#{quote-analysis.explain-etf}">Explain this ETF</button>
+        </form>
     </section>
 
     <article th:if="${quote != null}" aria-labelledby="quote-name">
         <header class="panel">
             <h2 id="quote-name" th:text="${quote.name()}"></h2>
-            <p class="indicator-meta" th:text="#{quote-analysis.history(${quote.closes().size()}, ${currency})}"></p>
+            <p class="indicator-meta" th:if="${savedSymbol == null}"
+               th:text="#{quote-analysis.history(${quote.closes().size()}, ${currency})}"></p>
+            <p class="indicator-meta" th:if="${savedSymbol != null}"
+               th:text="#{quote-analysis.saved-history(${quote.closes().size()}, ${currency})}"></p>
+            <p class="indicator-description" th:if="${savedSymbol != null}"
+               th:text="#{quote-analysis.saved-source(${savedSymbol})}"></p>
             <p class="indicator-description" th:if="${quote.extendedHistory()}"
                th:text="#{quote-analysis.history-extended}"></p>
-            <p class="indicator-description" th:unless="${quote.extendedHistory()}"
+            <p class="indicator-description" th:if="${savedSymbol == null and !quote.extendedHistory()}"
                th:text="#{quote-analysis.history-scope}"></p>
             <p class="indicator-meta">
                 <a th:href="${quote.source().toString()}" th:text="#{quote-analysis.source}">Open source page</a>

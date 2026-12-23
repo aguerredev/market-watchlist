@@ -12,6 +12,7 @@ import javax.net.ssl.HttpsURLConnection;
 
 import io.github.aguerredev.market_watchlist.quotes.ClosingPrice;
 import io.github.aguerredev.market_watchlist.quotes.ExternalQuoteHistory;
+import io.github.aguerredev.market_watchlist.sources.ProductPageHttp;
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.DeserializationFeature;
 import tools.jackson.databind.JsonNode;
@@ -59,7 +60,7 @@ final class VanguardMarketHistory {
     private static JsonNode fetch(VanguardProductPage.MarketHistoryRequest request) throws IOException {
         var body = JSON.writeValueAsBytes(Map.of(
                 "operationName", OPERATION, "query", QUERY, "variables", Map.of("portIds", List.of(request.fundId()))));
-        var connection = VanguardProductPage.openConnection(request.endpoint());
+        var connection = ProductPageHttp.openConnection(request.endpoint());
         try {
             connection.setRequestMethod("POST");
             connection.setRequestProperty("Accept", "application/json");
