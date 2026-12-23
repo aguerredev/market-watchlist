@@ -3,6 +3,7 @@ package io.github.aguerredev.market_watchlist.factsheets;
 import java.io.IOException;
 import java.math.BigDecimal;
 import java.net.URI;
+import java.time.LocalDate;
 import java.util.List;
 
 import org.jsoup.Jsoup;
@@ -51,6 +52,19 @@ class VanguardFactsheetReaderTest {
                 <div class="title">Physisch</div>
                 <p><b>W&auml;hrungen:</b> EUR, USD, EUR </p>
                 <p><b>Basisw&auml;hrung:</b><span data-search-id="fund-currency">USD</span></p>
+                <section>
+                  <europe-core-graph-header>
+                    <h5>Aufschl&uuml;sselung der Positionen</h5>
+                    <p class="as-of-date">Per 30. Nov. 2026</p>
+                  </europe-core-graph-header>
+                  <table>
+                    <thead><tr><th>Wertpapiere</th><th>% der Assets</th></tr></thead>
+                    <tbody>
+                      <tr><th scope="row">First</th><td>12,5&nbsp;%</td></tr>
+                      <tr><th scope="row">Second</th><td>5,2&nbsp;%</td></tr>
+                    </tbody>
+                  </table>
+                </section>
                 """);
 
         var factsheet = VanguardFactsheetReader.parse(DE_PRODUCT, document);
@@ -64,6 +78,10 @@ class VanguardFactsheetReaderTest {
         assertEquals("USD", factsheet.baseCurrency().orElseThrow());
         assertEquals(List.of("EUR", "USD"), factsheet.tradingCurrencies());
         assertEquals(EtfFactsheet.CurrencyHedge.UNKNOWN, factsheet.currencyHedge());
+        var concentration = factsheet.holdingsConcentration().orElseThrow();
+        assertEquals(2, concentration.positionCount());
+        assertEquals(new BigDecimal("0.177"), concentration.weight());
+        assertEquals(LocalDate.of(2026, 11, 30), concentration.asOf());
         assertTrue(factsheet.tracksSp500());
         assertTrue(factsheet.usesNetTotalReturn());
     }
@@ -78,6 +96,7 @@ class VanguardFactsheetReaderTest {
         var factsheet = VanguardFactsheetReader.parse(UK_PRODUCT, document);
 
         assertTrue(factsheet.benchmark().isEmpty());
+        assertTrue(factsheet.holdingsConcentration().isEmpty());
         assertTrue(factsheet.ongoingCharge().isEmpty());
         assertTrue(factsheet.baseCurrency().isEmpty());
         assertTrue(factsheet.tradingCurrencies().isEmpty());

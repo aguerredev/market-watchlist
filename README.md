@@ -76,7 +76,11 @@ Professional or Vanguard Germany. For example, use the
 The app reads the fund name, ISIN, benchmark, replication method, base
 currency, trading currencies, published ongoing charges, and dividend policy
 when the page provides them. The explainer shows currency hedging when the
-issuer identifies it in the share-class name. Explanations are available
+issuer identifies it in the share-class name. When the issuer publishes dated
+holdings weights, the explainer adds the weights of up to ten of the largest
+listed positions and shows the count and snapshot date. The number describes
+positions as published, so separate share classes can count as separate positions.
+Explanations are available
 in English and Spanish, with a link back to the original page. Missing
 values are marked as unavailable. The ETF explainer fetches the issuer page and uses its published benchmark
 name to explain recognized indices and return conventions. It works alongside
