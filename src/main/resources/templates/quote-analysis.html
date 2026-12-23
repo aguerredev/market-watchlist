@@ -52,15 +52,22 @@
             </dl>
         </header>
         <section class="panel" aria-labelledby="period-returns-title">
-            <h3 id="period-returns-title" th:text="#{quote-analysis.returns-title}">Price return by period</h3>
+            <h3 id="period-returns-title" th:text="#{quote-analysis.returns-title}">Price return and drawdown by period</h3>
             <p class="indicator-description" th:text="#{quote-analysis.returns-description}"></p>
+            <p class="indicator-description" th:text="#{quote-analysis.drawdown-description}"></p>
             <dl class="factsheet-fields">
-                <div th:each="period : ${periodReturns}">
+                <div th:each="period : ${periodPerformance}">
                     <dt th:text="${#messages.msg('home.chart-range-' + period.key())}"></dt>
                     <th:block th:if="${period.formattedReturn() != null}">
                         <dd class="factsheet-value" th:text="${period.formattedReturn()}"></dd>
                         <dd class="indicator-meta"
                             th:text="#{quote-analysis.returns-dates(${period.startDate()}, ${period.endDate()})}"></dd>
+                        <dd class="factsheet-value"
+                            th:text="#{quote-analysis.drawdown-label(${period.drawdown().formattedChange()})}"></dd>
+                        <dd class="indicator-meta" th:if="${period.drawdown().peakDate() != null}"
+                            th:text="#{quote-analysis.drawdown-dates(${period.drawdown().peakDate()}, ${period.drawdown().troughDate()})}"></dd>
+                        <dd class="indicator-meta" th:unless="${period.drawdown().peakDate() != null}"
+                            th:text="#{quote-analysis.drawdown-none}"></dd>
                     </th:block>
                     <dd class="indicator-description" th:unless="${period.formattedReturn() != null}"
                         th:text="#{quote-analysis.returns-insufficient}"></dd>

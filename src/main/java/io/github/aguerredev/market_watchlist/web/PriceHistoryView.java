@@ -14,6 +14,7 @@ import java.util.Locale;
 import io.github.aguerredev.market_watchlist.quotes.ClosingPrice;
 import io.github.aguerredev.market_watchlist.quotes.ClosingPriceRange;
 import io.github.aguerredev.market_watchlist.quotes.DailyChange;
+import io.github.aguerredev.market_watchlist.quotes.MaximumDrawdown;
 import io.github.aguerredev.market_watchlist.quotes.MovingAverage;
 import io.github.aguerredev.market_watchlist.quotes.MovingAverageTrend;
 import io.github.aguerredev.market_watchlist.quotes.WeeklyMovingAverages;
@@ -92,20 +93,30 @@ public final class PriceHistoryView {
         }
     }
 
-    static List<PeriodReturnView> periodReturns(List<ClosingPrice> history, Locale locale) {
+    static List<PeriodPerformanceView> periodPerformance(List<ClosingPrice> history, Locale locale) {
         var latest = history.getLast();
         var dateFormat = dateFormat(locale);
         var percentFormat = percentFormat(locale);
 
         return CHART_RANGES.stream().map(range -> {
             var cutoff = latest.date().minusMonths(range.months());
-            return history.reversed().stream()
-                    .filter(close -> !close.date().isAfter(cutoff))
-                    .findFirst()
-                    .map(start -> new PeriodReturnView(range.key(),
-                            formatSignedPercent(DailyChange.calculate(start.price(), latest.price()), percentFormat),
-                            dateFormat.format(start.date()), dateFormat.format(latest.date())))
-                    .orElseGet(() -> new PeriodReturnView(range.key(), null, null, null));
+            var startIndex = history.size() - 1;
+            while (startIndex >= 0 && history.get(startIndex).date().isAfter(cutoff)) {
+                startIndex--;
+            }
+
+            if (startIndex < 0) {
+                return new PeriodPerformanceView(range.key(), null, null, null, null);
+            }
+
+            var start = history.get(startIndex);
+            var drawdown = MaximumDrawdown.fromChronologicalHistory(history.subList(startIndex, history.size()))
+                    .map(fall -> new DrawdownView(percentFormat.format(fall.change()),
+                            dateFormat.format(fall.peakDate()), dateFormat.format(fall.troughDate())))
+                    .orElseGet(() -> new DrawdownView(percentFormat.format(BigDecimal.ZERO), null, null));
+            return new PeriodPerformanceView(range.key(),
+                    formatSignedPercent(DailyChange.calculate(start.price(), latest.price()), percentFormat),
+                    dateFormat.format(start.date()), dateFormat.format(latest.date()), drawdown);
         }).toList();
     }
 
@@ -120,7 +131,10 @@ public final class PriceHistoryView {
         return format;
     }
 
-    public record PeriodReturnView(String key, String formattedReturn, String startDate, String endDate) {}
+    public record PeriodPerformanceView(
+            String key, String formattedReturn, String startDate, String endDate, DrawdownView drawdown) {}
+
+    public record DrawdownView(String formattedChange, String peakDate, String troughDate) {}
 
     private static WeeklyAverageView weeklyView(
             WeeklyMovingAverages.Reading reading, BigDecimal latestClose, BigDecimal displayedClose,
