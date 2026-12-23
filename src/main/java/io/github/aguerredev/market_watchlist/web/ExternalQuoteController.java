@@ -21,6 +21,7 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 public class ExternalQuoteController {
 
     static final String PATH = "/quote-analysis";
+    static final String RESUME_PATH = PATH + "/resume";
     private static final String VIEW = "quote-analysis";
     private static final String REDIRECT = "redirect:" + PATH;
     private static final String QUOTE_ATTRIBUTE = "externalQuoteHistory";
@@ -51,6 +52,15 @@ public class ExternalQuoteController {
                     .toList());
         }
         return VIEW;
+    }
+
+    @GetMapping(RESUME_PATH)
+    public String resume(@RequestParam String setup, @RequestParam String listing, HttpSession session,
+            RedirectAttributes redirect) {
+        var factsheet = QuoteSetup.require(session, setup).factsheet();
+        session.removeAttribute(QUOTE_ATTRIBUTE);
+        showSavedQuote(factsheet, listing, session, redirect);
+        return REDIRECT;
     }
 
     @PostMapping(PATH)
@@ -87,31 +97,37 @@ public class ExternalQuoteController {
             var factsheet = session.getAttribute(EtfFactsheetController.FACTSHEET_ATTRIBUTE) instanceof EtfFactsheet current
                     && current.source().toString().equals(url) ? current : reader.orElseThrow().read(url);
             session.setAttribute(EtfFactsheetController.FACTSHEET_ATTRIBUTE, factsheet);
-            var choices = savedQuotes.matchingListings(factsheet);
-            var selected = choices.stream()
-                    .filter(choice -> symbol == null ? choices.size() == 1 : choice.providerSymbol().equals(symbol))
-                    .findFirst();
-
-            if (selected.isPresent()) {
-                var listing = selected.orElseThrow();
-                var history = savedQuotes.history(factsheet, listing);
-                if (history.isPresent()) {
-                    session.setAttribute(QUOTE_ATTRIBUTE, new QuoteResult(history.orElseThrow(), listing.providerSymbol()));
-                    return;
-                }
-                redirect.addFlashAttribute("quoteError", "quote-analysis.saved-no-closes");
-                redirect.addFlashAttribute("listingToImport", listing.providerSymbol());
-            } else if (choices.isEmpty()) {
-                redirect.addFlashAttribute("quoteError", "quote-analysis.saved-no-listing");
-                redirect.addFlashAttribute("missingListingIsin", factsheet.isin());
-            }
-            if (!choices.isEmpty()) {
-                redirect.addFlashAttribute("savedListings", choices);
-            }
+            showSavedQuote(factsheet, symbol, session, redirect);
         } catch (IOException exception) {
             redirect.addFlashAttribute("quoteError", "quote-analysis.unavailable");
+            redirect.addFlashAttribute("factsheetSource", url);
         }
-        redirect.addFlashAttribute("factsheetSource", url);
+    }
+
+    private void showSavedQuote(EtfFactsheet factsheet, String symbol, HttpSession session, RedirectAttributes redirect) {
+        var choices = savedQuotes.matchingListings(factsheet);
+        var selected = choices.stream()
+                .filter(choice -> symbol == null ? choices.size() == 1 : choice.providerSymbol().equals(symbol))
+                .findFirst();
+
+        if (selected.isPresent()) {
+            var listing = selected.orElseThrow();
+            var history = savedQuotes.history(factsheet, listing);
+            if (history.isPresent()) {
+                session.setAttribute(QUOTE_ATTRIBUTE, new QuoteResult(history.orElseThrow(), listing.providerSymbol()));
+                return;
+            }
+            redirect.addFlashAttribute("quoteError", "quote-analysis.saved-no-closes");
+            redirect.addFlashAttribute("listingToImport", listing.providerSymbol());
+        } else if (choices.isEmpty()) {
+            redirect.addFlashAttribute("quoteError", "quote-analysis.saved-no-listing");
+            redirect.addFlashAttribute("missingListingIsin", factsheet.isin());
+        }
+        if (!choices.isEmpty()) {
+            redirect.addFlashAttribute("savedListings", choices);
+        }
+        redirect.addFlashAttribute("factsheetSource", factsheet.source().toString());
+        redirect.addFlashAttribute("quoteSetupToken", QuoteSetup.start(session, factsheet).token());
     }
 
     private record QuoteResult(ExternalQuoteHistory history, String savedSymbol) {}

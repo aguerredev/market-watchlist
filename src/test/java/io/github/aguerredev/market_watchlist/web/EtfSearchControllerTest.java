@@ -41,14 +41,14 @@ class EtfSearchControllerTest {
     void searchesOnceAndAddsTheSelectedServerSideResult() {
         var session = new MockHttpSession();
         var model = new ExtendedModelMap();
-        assertEquals("etf-search", controller.showSearch(null, session, model));
+        assertEquals("etf-search", controller.showSearch(null, null, session, model));
         var token = (String) model.get("formToken");
         var redirect = new RedirectAttributesModelMap();
         when(client.search(QUERY)).thenReturn(List.of(LISTING));
 
-        assertEquals("redirect:/etfs/search", controller.search(QUERY, token, session, redirect));
-        assertEquals("redirect:/etfs/search", controller.search(QUERY, token, session, redirect));
-        assertEquals("redirect:/", controller.add(LISTING.providerSymbol(), token, session, redirect));
+        assertEquals("redirect:/etfs/search", controller.search(QUERY, token, null, session, redirect));
+        assertEquals("redirect:/etfs/search", controller.search(QUERY, token, null, session, redirect));
+        assertEquals("redirect:/", controller.add(LISTING.providerSymbol(), token, null, session, redirect));
 
         verify(client).search(QUERY);
         verifyNoMoreInteractions(client);
@@ -60,14 +60,14 @@ class EtfSearchControllerTest {
     void rejectsAnUnlistedSymbolAfterSearch() {
         var session = new MockHttpSession();
         var model = new ExtendedModelMap();
-        controller.showSearch(null, session, model);
+        controller.showSearch(null, null, session, model);
         var token = (String) model.get("formToken");
         var redirect = new RedirectAttributesModelMap();
         when(client.search(QUERY)).thenReturn(List.of(LISTING));
-        controller.search(QUERY, token, session, redirect);
+        controller.search(QUERY, token, null, session, redirect);
 
         var exception = assertThrows(ResponseStatusException.class,
-                () -> controller.add("UNKNOWN.XETRA", token, session, redirect));
+                () -> controller.add("UNKNOWN.XETRA", token, null, session, redirect));
 
         assertEquals(404, exception.getStatusCode().value());
         verifyNoInteractions(catalog);
