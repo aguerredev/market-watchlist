@@ -42,6 +42,12 @@ public class EtfComparisonController {
         this.savedQuotes = savedQuotes;
     }
 
+    @GetMapping(path = PATH, params = {"leftUrl", "rightUrl"})
+    public String openSharedComparison(@RequestParam String leftUrl, @RequestParam String rightUrl,
+            HttpSession session, RedirectAttributes redirect) {
+        return compare(leftUrl, rightUrl, session, redirect);
+    }
+
     @GetMapping(PATH)
     public String show(@SessionAttribute(name = ATTRIBUTE, required = false) Comparison comparison,
             @RequestParam(required = false) String leftUrl, Model model, Locale locale) {
