@@ -65,8 +65,11 @@ public class EtfComparisonController {
             model.addAttribute("funds", List.of(FundColumn.of(comparison.left(), format),
                     FundColumn.of(comparison.right(), format)));
             model.addAttribute("ongoingCostDifference", ongoingCostDifference(comparison, locale));
-            model.addAttribute("holdingsComparison", HoldingsComparison.of(
-                    comparison.left().holdings().orElse(null), comparison.right().holdings().orElse(null), locale));
+            var holdings = HoldingsComparison.of(
+                    comparison.left().holdings().orElse(null), comparison.right().holdings().orElse(null), locale);
+            model.addAttribute("holdingsComparison", holdings);
+            model.addAttribute("allocation", EtfAllocationView.of(comparison.leftAllocationPercent(),
+                    comparison.left().ongoingCharge(), comparison.right().ongoingCharge(), holdings, locale));
             var leftAllocation = comparison.left().countryAllocation().orElse(null);
             var rightAllocation = comparison.right().countryAllocation().orElse(null);
             var geographyDates = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale);
@@ -147,7 +150,7 @@ public class EtfComparisonController {
                     redirect.addFlashAttribute("sharedListingUnavailable", true);
                 }
                 session.setAttribute(ATTRIBUTE, new Comparison(leftFund, rightFund, leftSeries, rightSeries,
-                        leftSelection, rightSelection));
+                        leftSelection, rightSelection, EtfAllocationView.DEFAULT_LEFT_PERCENT));
                 return REDIRECT;
             } catch (IOException exception) {
                 redirect.addFlashAttribute("comparisonError", "comparison.unavailable");
@@ -193,9 +196,25 @@ public class EtfComparisonController {
         if (current != null && left >= 0 && left < current.leftSeries().size()
                 && right >= 0 && right < current.rightSeries().size()) {
             session.setAttribute(ATTRIBUTE, new Comparison(current.left(), current.right(),
-                    current.leftSeries(), current.rightSeries(), left, right));
+                    current.leftSeries(), current.rightSeries(), left, right, current.leftAllocationPercent()));
         }
         return REDIRECT;
+    }
+
+    @PostMapping(PATH + "/allocation")
+    public String updateAllocation(@RequestParam int leftPercent,
+            @SessionAttribute(name = ATTRIBUTE, required = false) Comparison current,
+            HttpSession session, RedirectAttributes redirect) {
+        if (current != null) {
+            if (leftPercent < 0 || leftPercent > EtfAllocationView.MAX_PERCENT) {
+                redirect.addFlashAttribute("allocationInvalid", true);
+            } else {
+                session.setAttribute(ATTRIBUTE, new Comparison(current.left(), current.right(),
+                        current.leftSeries(), current.rightSeries(), current.leftSelection(),
+                        current.rightSelection(), leftPercent));
+            }
+        }
+        return REDIRECT + "#comparison-allocation";
     }
 
     private List<Series> histories(EtfFactsheet fund) {
@@ -244,7 +263,7 @@ public class EtfComparisonController {
     public record Series(String symbol, ExternalQuoteHistory history) {}
 
     private record Comparison(EtfFactsheet left, EtfFactsheet right, List<Series> leftSeries,
-            List<Series> rightSeries, int leftSelection, int rightSelection) {
+            List<Series> rightSeries, int leftSelection, int rightSelection, int leftAllocationPercent) {
         EtfReturnComparison returns() {
             return EtfReturnComparison.calculate(
                     leftSeries.isEmpty() ? null : leftSeries.get(leftSelection).history(),

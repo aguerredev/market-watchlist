@@ -29,6 +29,7 @@ import org.springframework.web.context.WebApplicationContext;
 import static org.hamcrest.Matchers.containsString;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoMoreInteractions;
@@ -389,6 +390,24 @@ class EtfFactsheetControllerTest {
         var holdings = Jsoup.parse(page).selectFirst("table[aria-labelledby=comparison-holdings]");
         assertNotNull(holdings);
         assertEquals(List.of("Example 6% 3%"), holdings.select("tbody tr").eachText());
+        var defaultAllocation = Jsoup.parse(page).selectFirst("#comparison-allocation");
+        assertNotNull(defaultAllocation);
+        assertEquals("50", defaultAllocation.selectFirst("input").val());
+        assertEquals(List.of("Example 4.5%"), defaultAllocation.select("tbody tr").eachText());
+
+        mvc.perform(post(path + "/allocation").session(session).param("leftPercent", "60"))
+                .andExpect(redirectedUrl(path + "#comparison-allocation"));
+        var updatedPage = mvc.perform(get(path).session(session)).andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        var updatedAllocation = Jsoup.parse(updatedPage).selectFirst("#comparison-allocation");
+        assertNotNull(updatedAllocation);
+        assertEquals("60", updatedAllocation.selectFirst("input").val());
+        assertEquals(List.of("Example 4.8%"), updatedAllocation.select("tbody tr").eachText());
+        assertTrue(updatedAllocation.text().contains("About 0.148% per year"));
+        assertEquals("Example with €1,000", updatedAllocation.selectFirst("#allocation-example").text());
+        assertTrue(updatedAllocation.select("li").eachText().getFirst().contains("€1.22"));
+        assertTrue(updatedAllocation.select("li").eachText().getLast().contains("€64"));
+
         assertEquals(List.of("2 holdings checked as of Nov 30, 2026.", "2 holdings checked as of Dec 21, 2026."),
                 holdings.select("thead .indicator-meta").eachText());
         var returnRows = Jsoup.parse(page).select("table[aria-labelledby=comparison-returns] tbody tr");
@@ -411,6 +430,9 @@ class EtfFactsheetControllerTest {
         mvc.perform(get(path).session(session).param("lang", "es-ES"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("Comparar ETFs")))
+                .andExpect(content().string(containsString("Ejemplo con 1.000 €")))
+                .andExpect(content().string(containsString("1,22 €")))
+                .andExpect(content().string(containsString("64 €")))
                 .andExpect(content().string(containsString("No disponible")));
         verify(reader).read(SOURCE.toString());
         verify(isharesReader).read(right.toString());
