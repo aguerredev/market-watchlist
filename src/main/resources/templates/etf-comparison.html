@@ -113,6 +113,39 @@
             </tbody>
         </table>
     </section>
+    <section class="panel" th:if="${holdingsComparison != null}" aria-labelledby="comparison-holdings">
+        <h2 id="comparison-holdings" th:text="#{comparison.holdings-title}">Shared top holdings</h2>
+        <p class="indicator-description" th:text="#{comparison.holdings-description}"></p>
+        <table class="comparison-table" aria-labelledby="comparison-holdings">
+            <thead>
+                <tr>
+                    <th scope="col" th:text="#{comparison.holdings-name}"></th>
+                    <th scope="col" th:each="fund, status : ${funds}"
+                        th:with="snapshot=${status.first ? holdingsComparison.left() : holdingsComparison.right()}">
+                        <span th:text="${fund.name()}"></span>
+                        <p class="indicator-meta" th:if="${snapshot != null}"
+                           th:text="#{comparison.holdings-snapshot(${snapshot.count()},${snapshot.date()})}"></p>
+                        <p class="indicator-meta" th:unless="${snapshot != null}"
+                           th:text="#{comparison.holdings-list-unavailable}"></p>
+                    </th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr th:if="${holdingsComparison.left() == null or holdingsComparison.right() == null}">
+                    <td colspan="3" th:text="#{comparison.holdings-unavailable}"></td>
+                </tr>
+                <tr th:if="${holdingsComparison.left() != null and holdingsComparison.right() != null
+                            and holdingsComparison.rows().isEmpty()}">
+                    <td colspan="3" th:text="#{comparison.holdings-no-matches}"></td>
+                </tr>
+                <tr th:each="row : ${holdingsComparison.rows()}">
+                    <th scope="row" th:text="${row.name()}"></th>
+                    <td th:text="${row.left()}"></td>
+                    <td th:text="${row.right()}"></td>
+                </tr>
+            </tbody>
+        </table>
+    </section>
     <section class="panel" th:if="${funds != null}" aria-labelledby="comparison-returns">
         <h2 id="comparison-returns" th:text="#{comparison.returns-title}">Price returns</h2>
         <form class="factsheet-form" method="post" th:action="@{/etfs/compare/listings}"

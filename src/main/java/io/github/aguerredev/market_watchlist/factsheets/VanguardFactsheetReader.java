@@ -8,7 +8,7 @@ import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 import java.time.format.ResolverStyle;
 import java.util.Arrays;
-import java.util.Comparator;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
@@ -18,7 +18,8 @@ import io.github.aguerredev.market_watchlist.factsheets.EtfFactsheet.CountryAllo
 import io.github.aguerredev.market_watchlist.factsheets.EtfFactsheet.CountryWeight;
 import io.github.aguerredev.market_watchlist.factsheets.EtfFactsheet.CurrencyHedge;
 import io.github.aguerredev.market_watchlist.factsheets.EtfFactsheet.Distribution;
-import io.github.aguerredev.market_watchlist.factsheets.EtfFactsheet.HoldingsConcentration;
+import io.github.aguerredev.market_watchlist.factsheets.EtfFactsheet.Holding;
+import io.github.aguerredev.market_watchlist.factsheets.EtfFactsheet.HoldingsSnapshot;
 import io.github.aguerredev.market_watchlist.factsheets.EtfFactsheet.Replication;
 import io.github.aguerredev.market_watchlist.vanguard.VanguardProductPage;
 import org.jsoup.nodes.Document;
@@ -35,7 +36,6 @@ public class VanguardFactsheetReader implements EtfFactsheetReader {
     private static final Pattern CURRENCY_CODE = Pattern.compile("[A-Z]{3}");
     private static final Pattern HEDGED = Pattern.compile("\\b(?:hedged|w\\u00e4hrungsgesichert)\\b");
     private static final Pattern UNHEDGED = Pattern.compile("\\b(?:unhedged|nicht w\\u00e4hrungsgesichert)\\b");
-    private static final int MAX_CONCENTRATION_POSITIONS = 10;
     private static final DateTimeFormatter UK_HOLDINGS_DATE = DateTimeFormatter
             .ofPattern("'As at' d MMM uuuu", Locale.UK).withResolverStyle(ResolverStyle.STRICT);
     private static final DateTimeFormatter GERMAN_HOLDINGS_DATE = DateTimeFormatter
@@ -81,11 +81,11 @@ public class VanguardFactsheetReader implements EtfFactsheetReader {
                 : HEDGED.matcher(lowerName).find() ? CurrencyHedge.HEDGED : CurrencyHedge.UNKNOWN;
 
         return new EtfFactsheet(source, heading, isin, benchmark, ongoingCharge, distribution,
-                replication, baseCurrency, listedCurrencies, hedge, holdingsConcentration(document),
+                replication, baseCurrency, listedCurrencies, hedge, holdings(document),
                 countryAllocation(document), Optional.empty(), List.of());
     }
 
-    private static Optional<HoldingsConcentration> holdingsConcentration(Document document) {
+    private static Optional<HoldingsSnapshot> holdings(Document document) {
         var section = portfolioTable(document, "Holdings details", "Aufschl\u00fcsselung der Positionen");
         if (section.isEmpty()) {
             return Optional.empty();
@@ -97,22 +97,18 @@ public class VanguardFactsheetReader implements EtfFactsheetReader {
             return Optional.empty();
         }
 
-        var rows = table.select("tbody > tr");
-        var weights = rows.stream()
-                .map(row -> row.childrenSize() > weightIndex && row.selectFirst("th[scope=row]") != null
-                        ? parsePercent(row.child(weightIndex).text()) : Optional.<BigDecimal>empty())
-                .flatMap(Optional::stream)
-                .sorted(Comparator.reverseOrder())
-                .toList();
-        if (weights.isEmpty() || weights.size() != rows.size()) {
-            return Optional.empty();
+        var positions = new ArrayList<Holding>();
+        for (var row : table.select("tbody > tr")) {
+            var name = row.select("th[scope=row]").text();
+            var weight = row.childrenSize() > weightIndex
+                    ? parsePercent(row.child(weightIndex).text()) : Optional.<BigDecimal>empty();
+            if (name.isBlank() || weight.isEmpty()) {
+                return Optional.empty();
+            }
+            positions.add(new Holding(name, weight.orElseThrow()));
         }
-
-        var positionCount = Math.min(weights.size(), MAX_CONCENTRATION_POSITIONS);
-        var weight = weights.stream().limit(positionCount).reduce(BigDecimal.ZERO, BigDecimal::add);
-        return weight.signum() > 0 && weight.compareTo(BigDecimal.ONE) <= 0
-                ? Optional.of(new HoldingsConcentration(positionCount, weight, snapshot.asOf()))
-                : Optional.empty();
+        var holdings = new HoldingsSnapshot(snapshot.asOf(), positions);
+        return holdings.positions().isEmpty() ? Optional.empty() : Optional.of(holdings);
     }
 
     private static Optional<CountryAllocation> countryAllocation(Document document) {
