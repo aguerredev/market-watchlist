@@ -59,8 +59,9 @@ public class EtfFactsheetController {
             });
             factsheet.countryAllocation().ifPresent(allocation -> {
                 var countries = allocation.countries().stream()
+                        .filter(country -> country.weight().signum() > 0)
                         .sorted(Comparator.comparing(EtfFactsheet.CountryWeight::weight).reversed())
-                        .limit(DISPLAYED_ALLOCATION_WEIGHTS)
+                        .limit(GeographicComparison.DISPLAY_LIMIT)
                         .map(country -> new DisplayWeight(country.country(), weightFormat.format(country.weight())))
                         .toList();
                 model.addAttribute("countryWeights", countries);

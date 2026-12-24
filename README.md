@@ -75,6 +75,10 @@ method, and base currency. Unavailable fields are marked in each column,
 and the fund names link to the original issuer pages. The comparison works
 without PostgreSQL or an EODHD token.
 
+Geographic exposure combines up to five leading countries per fund and
+shows each issuer's snapshot date. A missing value means the country was
+not reported separately. An explicit zero remains visible.
+
 The price-return table uses issuer history when available, or matching listings
 with saved closes in PostgreSQL. If several are available, choose the
 listings to compare in the price-return section. Both series must use the

@@ -312,7 +312,12 @@ class EtfFactsheetControllerTest {
         when(isharesReader.read(right.toString())).thenReturn(new EtfFactsheet(
                 right, "Second fund", "IE00B4L5Y983", Optional.empty(), Optional.empty(),
                 Distribution.ACCUMULATING, EtfFactsheet.Replication.PHYSICAL, Optional.empty(), List.of(),
-                EtfFactsheet.CurrencyHedge.UNKNOWN, Optional.empty(), Optional.empty(), Optional.empty(),
+                EtfFactsheet.CurrencyHedge.UNKNOWN, Optional.empty(),
+                Optional.of(new EtfFactsheet.CountryAllocation(LocalDate.of(2026, 12, 22), List.of(
+                        new EtfFactsheet.CountryWeight("United States", new BigDecimal("0.7282")),
+                        new EtfFactsheet.CountryWeight("Japan", new BigDecimal("0.0564")),
+                        new EtfFactsheet.CountryWeight("Canada", new BigDecimal("0.031"))))),
+                Optional.empty(),
                 List.of(new EtfFactsheet.Listing("EUNL", "Deutsche Boerse Xetra", "EUR"),
                         new EtfFactsheet.Listing("IWDA", "Euronext Amsterdam", "EUR"))));
         var eur = Currency.getInstance("EUR");
@@ -345,6 +350,12 @@ class EtfFactsheetControllerTest {
         assertEquals(List.of("First fund", "Second fund"), table.select("thead a").eachText());
         assertEquals(List.of("S&P 500", "Unavailable"), table.select("tbody tr").first().select("td").eachText());
         assertEquals(5, table.select("tbody tr").size());
+        var geo = Jsoup.parse(page).selectFirst("table[aria-labelledby=comparison-geography]");
+        assertNotNull(geo);
+        assertEquals(List.of("United States 100% 72.82%", "Japan 0% 5.64%", "Canada Unavailable 3.1%"),
+                geo.select("tbody tr").eachText());
+        assertEquals(List.of("Allocation as of Nov 30, 2026.", "Allocation as of Dec 22, 2026."),
+                geo.select("thead .indicator-meta").eachText());
         var returnRows = Jsoup.parse(page).select("table[aria-labelledby=comparison-returns] tbody tr");
         assertEquals(3, returnRows.size());
         assertEquals(List.of("+10.00%", "-10.00%"), returnRows.first().select(".comparison-price-return").eachText());
@@ -378,6 +389,10 @@ class EtfFactsheetControllerTest {
     private static EtfFactsheet comparisonFund(URI source, String name, Optional<String> benchmark) {
         return new EtfFactsheet(source, name, "IE00B4L5Y983", benchmark, Optional.of(new BigDecimal("0.002")),
                 Distribution.ACCUMULATING, EtfFactsheet.Replication.PHYSICAL, Optional.of("USD"), List.of(),
-                EtfFactsheet.CurrencyHedge.UNKNOWN, Optional.empty(), Optional.empty(), Optional.empty(), List.of());
+                EtfFactsheet.CurrencyHedge.UNKNOWN, Optional.empty(),
+                Optional.of(new EtfFactsheet.CountryAllocation(LocalDate.of(2026, 11, 30), List.of(
+                        new EtfFactsheet.CountryWeight("Vereinigte Staaten von Amerika", BigDecimal.ONE),
+                        new EtfFactsheet.CountryWeight("Japan", BigDecimal.ZERO)))),
+                Optional.empty(), List.of());
     }
 }
