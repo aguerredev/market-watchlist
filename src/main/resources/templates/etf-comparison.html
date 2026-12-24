@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" th:lang="${#locale.toLanguageTag()}">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="#{comparison.title}">Compare ETFs</title>
+    <link rel="stylesheet" th:href="@{/css/dashboard.css}">
+</head>
+<body>
+<header th:replace="~{site-header :: navigation('/etfs/compare', null)}"></header>
+<main class="page-width factsheet-page etf-factsheet-page">
+    <section class="panel" aria-labelledby="comparison-title">
+        <h1 id="comparison-title" th:text="#{comparison.title}">Compare ETFs</h1>
+        <p id="comparison-hint" class="indicator-description" th:text="#{comparison.hint}"></p>
+        <form class="factsheet-form" method="post" th:action="@{/etfs/compare}" aria-describedby="comparison-hint">
+            <div class="comparison-inputs">
+                <label for="left-url">
+                    <span th:text="#{comparison.left}">First ETF URL</span>
+                    <input id="left-url" name="leftUrl" type="url" maxlength="2048" required
+                           th:value="${funds != null ? funds[0].source() : leftInput}">
+                </label>
+                <label for="right-url">
+                    <span th:text="#{comparison.right}">Second ETF URL</span>
+                    <input id="right-url" name="rightUrl" type="url" maxlength="2048" required
+                           th:value="${funds != null ? funds[1].source() : rightInput}">
+                </label>
+            </div>
+            <button type="submit" class="button button--primary" th:text="#{comparison.submit}">Compare</button>
+        </form>
+        <p class="status-message" role="alert" th:if="${comparisonError != null}"
+           th:text="${#messages.msg(comparisonError)}"></p>
+    </section>
+    <section class="panel" th:if="${funds != null}" aria-labelledby="comparison-result">
+        <h2 id="comparison-result" th:text="#{comparison.result}">Fund comparison</h2>
+        <table class="comparison-table" aria-labelledby="comparison-result">
+            <thead>
+                <tr>
+                    <th scope="col" th:text="#{comparison.detail}">Fund detail</th>
+                    <th scope="col" th:each="fund : ${funds}">
+                        <a th:href="${fund.source()}" th:text="${fund.name()}"></a>
+                    </th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <th scope="row" th:text="#{factsheet.benchmark}"></th>
+                    <td th:each="fund : ${funds}" th:text="${fund.benchmark() ?: #messages.msg('factsheet.missing')}"></td>
+                </tr>
+                <tr>
+                    <th scope="row" th:text="#{factsheet.charges}"></th>
+                    <td th:each="fund : ${funds}" th:text="${fund.charge() ?: #messages.msg('factsheet.missing')}"></td>
+                </tr>
+                <tr>
+                    <th scope="row" th:text="#{factsheet.distribution}"></th>
+                    <td th:each="fund : ${funds}" th:text="${#messages.msg(fund.distributionKey())}"></td>
+                </tr>
+                <tr>
+                    <th scope="row" th:text="#{factsheet.replication}"></th>
+                    <td th:each="fund : ${funds}" th:text="${#messages.msg(fund.replicationKey())}"></td>
+                </tr>
+                <tr>
+                    <th scope="row" th:text="#{factsheet.base-currency}"></th>
+                    <td th:each="fund : ${funds}" th:text="${fund.baseCurrency() ?: #messages.msg('factsheet.missing')}"></td>
+                </tr>
+            </tbody>
+        </table>
+    </section>
+</main>
+</body>
+</html>

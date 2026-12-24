@@ -79,7 +79,7 @@ class SiteNavigationTest {
     void offersAllDestinationsAndKeepsTheCurrentPageWhenChangingLanguage() throws Exception {
         when(catalog.listings()).thenReturn(List.of(LISTING));
         var mvc = MockMvcBuilders.webAppContextSetup(context).build();
-        var destinations = List.of("/", "/etfs/search", "/imports", "/quote-analysis", "/factsheets");
+        var destinations = List.of("/", "/etfs/search", "/imports", "/quote-analysis", "/factsheets", "/etfs/compare");
 
         for (var destination : destinations) {
             var response = mvc.perform(get(destination).param("lang", "es-ES"))

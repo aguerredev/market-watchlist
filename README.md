@@ -63,6 +63,14 @@ fund-level sector breakdown, it also shows up to five of the largest sector
 weights alongside the issuer's snapshot date. Missing fields are marked as
 unavailable.
 
+## Compare two ETFs
+
+Open **Compare ETFs** and paste two supported issuer product URLs. The table
+compares their benchmark, ongoing charges, dividend policy, replication
+method, and base currency. Unavailable fields are marked in each column,
+and the fund names link to the original issuer pages. The comparison works
+without PostgreSQL or an EODHD token.
+
 ## Analyze a quote from a URL
 
 The analysis opens with the selected quote, latest close, and price chart.
