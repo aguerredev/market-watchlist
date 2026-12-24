@@ -146,6 +146,56 @@
             </tbody>
         </table>
     </section>
+    <section id="comparison-allocation" class="panel" th:if="${allocation != null}"
+             aria-labelledby="comparison-allocation-title">
+        <h2 id="comparison-allocation-title" th:text="#{comparison.allocation-title}">ETF allocation simulator</h2>
+        <p id="allocation-hint" class="indicator-description" th:text="#{comparison.allocation-hint}"></p>
+        <form class="factsheet-form" method="post" th:action="@{/etfs/compare/allocation}"
+              aria-describedby="allocation-hint">
+            <label for="left-allocation" th:text="#{comparison.allocation-input(${funds[0].name()})}"></label>
+            <input id="left-allocation" name="leftPercent" type="number" min="0" step="1" required
+                   th:max="${allocation.maxPercent()}" th:value="${allocation.leftPercent()}">
+            <button type="submit" class="button button--primary" th:text="#{comparison.allocation-submit}"></button>
+        </form>
+        <p class="status-message" role="alert" th:if="${allocationInvalid}"
+           th:text="#{comparison.allocation-invalid(${allocation.maxPercent()})}"></p>
+        <p th:text="#{comparison.allocation-split(${funds[0].name()},${allocation.leftShare()},
+                                                 ${funds[1].name()},${allocation.rightShare()})}"></p>
+        <h3 th:text="#{comparison.allocation-cost-title}"></h3>
+        <p th:if="${allocation.ongoingCharge() != null}"
+           th:text="#{comparison.allocation-cost-value(${allocation.ongoingCharge()})}"></p>
+        <p th:unless="${allocation.ongoingCharge() != null}" th:text="#{comparison.allocation-cost-unavailable}"></p>
+        <h3 id="allocation-holdings" th:text="#{comparison.allocation-holdings-title}"></h3>
+        <p th:if="${holdingsComparison.left() == null or holdingsComparison.right() == null}"
+           th:text="#{comparison.holdings-unavailable}"></p>
+        <p th:if="${holdingsComparison.left() != null and holdingsComparison.right() != null
+                   and allocation.holdings().isEmpty()}" th:text="#{comparison.holdings-no-matches}"></p>
+        <th:block th:unless="${allocation.holdings().isEmpty()}">
+            <p class="indicator-description"
+               th:text="#{comparison.allocation-holdings-coverage(${allocation.holdings().size()},
+                        ${holdingsComparison.left().count()},${holdingsComparison.right().count()})}"></p>
+            <table class="comparison-table" aria-labelledby="allocation-holdings">
+                <thead>
+                    <tr>
+                        <th scope="col" th:text="#{comparison.holdings-name}"></th>
+                        <th scope="col" th:text="#{comparison.allocation-holdings-weight}"></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr th:each="holding : ${allocation.holdings()}">
+                        <th scope="row" th:text="${holding.name()}"></th>
+                        <td th:text="${holding.weight()}"></td>
+                    </tr>
+                </tbody>
+            </table>
+        </th:block>
+        <h3 id="allocation-example" th:text="#{comparison.allocation-example-title}"></h3>
+        <p th:text="#{comparison.allocation-example-split}"></p>
+        <ul>
+            <li th:text="#{comparison.allocation-example-cost}"></li>
+            <li th:text="#{comparison.allocation-example-holding}"></li>
+        </ul>
+    </section>
     <section class="panel" th:if="${funds != null}" aria-labelledby="comparison-returns">
         <h2 id="comparison-returns" th:text="#{comparison.returns-title}">Price returns</h2>
         <form class="factsheet-form" method="post" th:action="@{/etfs/compare/listings}"

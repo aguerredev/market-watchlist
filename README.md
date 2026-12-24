@@ -102,6 +102,15 @@ names after normalizing case, whitespace, and common company suffixes. The
 table covers only the positions reviewed. It uses dated positions published
 on supported product pages or through the public data used by their holdings tables.
 
+The ETF allocation simulator starts at 50/50. Adjust the first ETF's share
+to see the weighted annual ongoing charge and the combined portfolio weight
+of each shared holding. The simulator includes a worked example in English
+and Spanish. A holding with weights of 8% and 4%
+has a combined weight of 6.4% in a 60/40 mix. The holdings estimate covers
+only matches in the published top positions. Updating the allocation reuses
+the loaded comparison and makes no additional requests to the issuer or
+EODHD. A new comparison starts with the default allocation.
+
 The price-return table uses issuer history when available, or matching listings
 with saved closes in PostgreSQL. If several are available, choose the
 listings to compare in the price-return section. Both series must use the

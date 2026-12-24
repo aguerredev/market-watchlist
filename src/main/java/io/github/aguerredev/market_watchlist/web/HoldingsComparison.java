@@ -1,5 +1,6 @@
 package io.github.aguerredev.market_watchlist.web;
 
+import java.math.BigDecimal;
 import java.text.NumberFormat;
 import java.time.format.DateTimeFormatter;
 import java.time.format.FormatStyle;
@@ -34,8 +35,11 @@ final class HoldingsComparison {
         var rightNames = byName(right);
         var rows = left.positions().stream()
                 .filter(position -> isUniqueMatch(nameKey(position), leftNames, rightNames))
-                .map(position -> new Row(position.name(), percent.format(position.weight()),
-                        percent.format(rightNames.get(nameKey(position)).getFirst().weight())))
+                .map(position -> {
+                    var rightWeight = rightNames.get(nameKey(position)).getFirst().weight();
+                    return new Row(position.name(), percent.format(position.weight()), percent.format(rightWeight),
+                            position.weight(), rightWeight);
+                })
                 .toList();
         return new View(leftList, rightList, rows);
     }
@@ -60,7 +64,7 @@ final class HoldingsComparison {
 
     public record Snapshot(int count, String date) {}
 
-    public record Row(String name, String left, String right) {}
+    public record Row(String name, String left, String right, BigDecimal leftWeight, BigDecimal rightWeight) {}
 
     public record View(Snapshot left, Snapshot right, List<Row> rows) {}
 }
