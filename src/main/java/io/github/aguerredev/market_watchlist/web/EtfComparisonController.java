@@ -8,6 +8,7 @@ import java.time.format.FormatStyle;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
+import java.util.OptionalInt;
 
 import io.github.aguerredev.market_watchlist.factsheets.EtfFactsheet;
 import io.github.aguerredev.market_watchlist.factsheets.EtfFactsheetReader;
@@ -44,8 +45,9 @@ public class EtfComparisonController {
 
     @GetMapping(path = PATH, params = {"leftUrl", "rightUrl"})
     public String openSharedComparison(@RequestParam String leftUrl, @RequestParam String rightUrl,
+            @RequestParam(required = false) String leftListing, @RequestParam(required = false) String rightListing,
             HttpSession session, RedirectAttributes redirect) {
-        return compare(leftUrl, rightUrl, session, redirect);
+        return loadComparison(leftUrl, rightUrl, leftListing, rightListing, session, redirect);
     }
 
     @GetMapping(PATH)
@@ -78,6 +80,8 @@ public class EtfComparisonController {
             model.addAttribute("rightSeries", comparison.rightSeries());
             model.addAttribute("leftSelection", comparison.leftSelection());
             model.addAttribute("rightSelection", comparison.rightSelection());
+            model.addAttribute("sharedLeftListing", selectedSymbol(comparison.leftSeries(), comparison.leftSelection()));
+            model.addAttribute("sharedRightListing", selectedSymbol(comparison.rightSeries(), comparison.rightSelection()));
             var returns = comparison.returns();
             model.addAttribute("returnsUnavailable", returns.unavailableKey());
             if (returns.endDate() != null) {
@@ -111,6 +115,11 @@ public class EtfComparisonController {
     @PostMapping(PATH)
     public String compare(@RequestParam String leftUrl, @RequestParam String rightUrl,
             HttpSession session, RedirectAttributes redirect) {
+        return loadComparison(leftUrl, rightUrl, null, null, session, redirect);
+    }
+
+    private String loadComparison(String leftUrl, String rightUrl, String leftListing, String rightListing,
+            HttpSession session, RedirectAttributes redirect) {
         session.removeAttribute(ATTRIBUTE);
         var left = readerFor(leftUrl);
         var right = readerFor(rightUrl);
@@ -124,8 +133,17 @@ public class EtfComparisonController {
                         ? leftFund : right.orElseThrow().read(rightUrl);
                 var leftSeries = histories(leftFund);
                 var rightSeries = leftFund == rightFund ? leftSeries : histories(rightFund);
+                var requestedLeft = listingIndex(leftSeries, leftListing);
+                var requestedRight = listingIndex(rightSeries, rightListing);
+                int leftSelection = requestedLeft.orElse(0);
+                int rightSelection = requestedRight.orElseGet(
+                        () -> matchingCurrencyIndex(leftSeries, leftSelection, rightSeries));
+                if ((leftListing != null && !leftListing.isBlank() && requestedLeft.isEmpty())
+                        || (rightListing != null && !rightListing.isBlank() && requestedRight.isEmpty())) {
+                    redirect.addFlashAttribute("sharedListingUnavailable", true);
+                }
                 session.setAttribute(ATTRIBUTE, new Comparison(leftFund, rightFund, leftSeries, rightSeries,
-                        0, matchingCurrencyIndex(leftSeries, rightSeries)));
+                        leftSelection, rightSelection));
                 return REDIRECT;
             } catch (IOException exception) {
                 redirect.addFlashAttribute("comparisonError", "comparison.unavailable");
@@ -171,10 +189,25 @@ public class EtfComparisonController {
                 .toList();
     }
 
-    private static int matchingCurrencyIndex(List<Series> left, List<Series> right) {
+    private static String selectedSymbol(List<Series> series, int selection) {
+        return series.isEmpty() ? null : series.get(selection).symbol();
+    }
+
+    private static OptionalInt listingIndex(List<Series> series, String symbol) {
+        if (symbol != null && !symbol.isBlank()) {
+            for (int index = 0; index < series.size(); index++) {
+                if (symbol.equals(series.get(index).symbol())) {
+                    return OptionalInt.of(index);
+                }
+            }
+        }
+        return OptionalInt.empty();
+    }
+
+    private static int matchingCurrencyIndex(List<Series> left, int leftSelection, List<Series> right) {
         if (!left.isEmpty()) {
             for (int index = 0; index < right.size(); index++) {
-                if (right.get(index).history().currency().equals(left.getFirst().history().currency())) {
+                if (right.get(index).history().currency().equals(left.get(leftSelection).history().currency())) {
                     return index;
                 }
             }

@@ -76,9 +76,11 @@ and the fund names link to the original issuer pages. The comparison works
 without PostgreSQL or an EODHD token.
 
 Copy the address of **Shareable link** to reopen the same ETF pair in another
-browser. Opening it fetches the issuer pages again and uses the default listing
-selections. Saved price history is read from the receiving app instance when
-available.
+browser. Opening it fetches the issuer pages again and restores selected listings
+by symbol when the receiving app instance has their saved price history.
+If a requested listing is unavailable, the page shows a message and uses the
+default selection for that fund when possible. Links without listing symbols
+use the default selections.
 
 Geographic exposure combines up to five leading countries per fund and
 shows each issuer's snapshot date. A missing value means the country was

@@ -35,10 +35,13 @@
         <h2 id="comparison-result" th:text="#{comparison.result}">Fund comparison</h2>
         <p class="indicator-description">
             <a id="comparison-share-link"
-               th:href="@{/etfs/compare(leftUrl=${funds[0].source()},rightUrl=${funds[1].source()})}"
+               th:href="@{/etfs/compare(leftUrl=${funds[0].source()},rightUrl=${funds[1].source()},
+                   leftListing=${sharedLeftListing},rightListing=${sharedRightListing})}"
                th:text="#{comparison.share-link}">Shareable link</a>
             <span th:text="#{comparison.share-hint}"></span>
         </p>
+        <p class="status-message" role="status" th:if="${sharedListingUnavailable}"
+           th:text="#{comparison.share-listing-unavailable}"></p>
         <table class="comparison-table" aria-labelledby="comparison-result">
             <thead>
                 <tr>
