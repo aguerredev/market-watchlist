@@ -232,6 +232,7 @@
            th:text="${#messages.msg(returnsUnavailable)}"></p>
         <th:block th:if="${returnRows != null}">
             <p class="indicator-description" th:text="#{comparison.returns-description}"></p>
+            <p class="indicator-description" th:text="#{comparison.returns-blend-description}"></p>
             <p class="indicator-meta" th:text="#{comparison.returns-end(${returnEndDate}, ${returnCurrency})}"></p>
             <div class="comparison-chart" th:if="${comparisonChartRanges != null}">
                 <p id="comparison-chart-description" class="indicator-description"
@@ -239,12 +240,13 @@
                 <div id="comparison-chart-controls" class="chart-ranges" role="group"
                      th:aria-label="#{home.chart-range-label}" hidden>
                     <button th:each="range, iteration : ${comparisonChartRanges}" type="button"
-                            th:attr="data-start=${range.startIndex()}, aria-pressed=${iteration.last}"
+                            th:attr="data-start=${range.startIndex()}, data-range=${iteration.index}, aria-pressed=${iteration.last}"
                             th:text="${#messages.msg('home.chart-range-' + range.key())}"></button>
                 </div>
                 <ul class="comparison-chart-legend" id="comparison-chart-legend" hidden>
                     <li th:text="${funds[0].name()}"></li>
                     <li th:text="${funds[1].name()}"></li>
+                    <li th:text="#{comparison.returns-blend-label(${allocation.leftShare()},${allocation.rightShare()})}"></li>
                 </ul>
                 <div id="comparison-chart-frame" class="chart-frame" hidden>
                     <canvas id="comparison-chart" role="img" aria-labelledby="comparison-returns"
@@ -257,6 +259,8 @@
                     <tr>
                         <th scope="col" th:text="#{comparison.returns-period}">Period</th>
                         <th scope="col" th:each="fund : ${funds}" th:text="${fund.name()}"></th>
+                        <th scope="col"
+                            th:text="#{comparison.returns-blend-label(${allocation.leftShare()},${allocation.rightShare()})}"></th>
                     </tr>
                 </thead>
                 <tbody>
@@ -266,7 +270,7 @@
                             <p class="indicator-meta" th:if="${row.startDate() != null}"
                                th:text="#{comparison.returns-start(${row.startDate()})}"></p>
                         </th>
-                        <td th:unless="${row.available()}" colspan="2"
+                        <td th:unless="${row.available()}" colspan="3"
                             th:text="#{comparison.returns-insufficient}"></td>
                         <td th:each="cell : ${row.cells()}">
                             <strong class="comparison-price-return" th:text="${cell.priceReturn()}"></strong>
@@ -287,24 +291,28 @@
             const dates = /*[[${comparisonChartDates}]]*/ [];
             const leftCloses = /*[[${comparisonChartLeft}]]*/ [];
             const rightCloses = /*[[${comparisonChartRight}]]*/ [];
-            const series = [leftCloses, rightCloses];
+            const blendedByRange = /*[[${comparisonChartBlended}]]*/ [];
             const controls = document.getElementById('comparison-chart-controls');
             const buttons = Array.from(controls.querySelectorAll('button'));
             const legend = document.getElementById('comparison-chart-legend');
             const labels = Array.from(legend.children, (item) => item.textContent);
-            const colors = ['#08756e', '#5446a5'];
+            const colors = ['#08756e', '#5446a5', '#a65313'];
+            const dashes = [ [], [6, 4], [2, 4] ];
             const base = 100;
             const initial = buttons.find((button) => button.getAttribute('aria-pressed') === 'true');
 
             function chartData(button) {
                 const start = Number(button.dataset.start);
+                const rebased = [leftCloses, rightCloses].map((closes) =>
+                    closes.slice(start).map((close) => base * (close / closes[start])));
+                rebased.push(blendedByRange[Number(button.dataset.range)]);
                 return {
                     labels: dates.slice(start),
-                    datasets: series.map((closes, index) => ({
+                    datasets: rebased.map((values, index) => ({
                         label: labels[index],
-                        data: closes.slice(start).map((close) => base * (close / closes[start])),
+                        data: values,
                         borderColor: colors[index],
-                        borderDash: index === 1 ? [6, 4] : [],
+                        borderDash: dashes[index],
                         borderWidth: 2,
                         pointRadius: 0,
                         pointHoverRadius: 5

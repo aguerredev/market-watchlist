@@ -114,12 +114,17 @@ only matches in the published top positions. Updating the allocation reuses
 the loaded comparison and makes no additional requests to the issuer or
 EODHD. A new comparison starts with the default allocation.
 
+The allocation mix shows a hypothetical price return and maximum drawdown
+alongside the two ETFs. Each period starts at the selected allocation and
+holds the initial positions without rebalancing. Changing the chart range
+applies the same allocation at the beginning of the new range.
+
 The price-return table uses issuer history when available, or matching listings
 with saved closes in PostgreSQL. If several are available, choose the
 listings to compare in the price-return section. Both series must use the
 same trading currency. Returns for 1 month, 3 months, and 1 year use the
 latest shared closing date and the last shared close on or before each
-period's start. The chart starts both series at 100 on that same close for
+period's start. The chart starts both ETFs and their allocation mix at 100 on that same close for
 each available range. The table also shows each ETF's largest decline between
 an earlier closing high and a later shared close, with the peak and trough
 dates when a decline occurred. Cash distributions are excluded. The comparison makes no
