@@ -77,7 +77,15 @@ class EtfFactsheetControllerTest {
                 EtfFactsheet.CurrencyHedge.UNKNOWN, Optional.of(new EtfFactsheet.HoldingsConcentration(
                         5, new BigDecimal("0.357"), LocalDate.of(2026, 11, 30))),
                 Optional.of(new EtfFactsheet.CountryAllocation(LocalDate.of(2026, 10, 30),
-                        List.of(new EtfFactsheet.CountryWeight("United States", new BigDecimal("0.805"))))), List.of()));
+                        List.of(new EtfFactsheet.CountryWeight("United States", new BigDecimal("0.805"))))),
+                Optional.of(new EtfFactsheet.SectorAllocation(LocalDate.of(2026, 11, 28), List.of(
+                        new EtfFactsheet.SectorWeight("Energy", new BigDecimal("0.06")),
+                        new EtfFactsheet.SectorWeight("Industrials", new BigDecimal("0.11")),
+                        new EtfFactsheet.SectorWeight("Financials", new BigDecimal("0.1595")),
+                        new EtfFactsheet.SectorWeight("Technology", new BigDecimal("0.2811")),
+                        new EtfFactsheet.SectorWeight("Health Care", new BigDecimal("0.1033")),
+                        new EtfFactsheet.SectorWeight("Consumer Discretionary", new BigDecimal("0.0931"))))),
+                List.of()));
 
         mvc.perform(post(PATH).session(session).param("url", SOURCE.toString()))
                 .andExpect(status().is3xxRedirection())
@@ -102,6 +110,10 @@ class EtfFactsheetControllerTest {
         assertEquals(3, document.select(".factsheet-result details:not([open])").size());
         assertEquals(0, document.select(".factsheet-section-fields .indicator-description").size());
         assertEquals(1, document.select(".factsheet-help dd:contains(representative sample)").size());
+        var sectorCard = document.selectFirst("div:has(> dt:matches(^Sector allocation$)):has(ul)");
+        assertNotNull(sectorCard);
+        assertEquals(List.of("Technology 28.11%", "Financials 15.95%", "Industrials 11%",
+                "Health Care 10.33%", "Consumer Discretionary 9.31%"), sectorCard.select("li").eachText());
         mvc.perform(get(PATH).session(session).param("lang", "es-ES"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("Índice de referencia")))
@@ -111,6 +123,9 @@ class EtfFactsheetControllerTest {
                 .andExpect(content().string(containsString("Mayores posiciones mostradas: 5. Peso conjunto: 35,7")))
                 .andExpect(content().string(containsString("Posiciones al 30 nov 2026")))
                 .andExpect(content().string(containsString("Distribución por países")))
+                .andExpect(content().string(containsString("Distribución por sectores")))
+                .andExpect(content().string(containsString("Distribución al 28 nov 2026")))
+                .andExpect(content().string(containsString("28,11")))
                 .andExpect(content().string(containsString("Distribución al 30 oct 2026")))
                 .andExpect(content().string(containsString("80,5")))
                 .andExpect(content().string(containsString("0,07")));
@@ -129,7 +144,7 @@ class EtfFactsheetControllerTest {
         when(reader.read(source)).thenReturn(new EtfFactsheet(
                 SOURCE, "Vanguard ETF", "IE00BFMXXD54", Optional.empty(), Optional.empty(),
                 Distribution.ACCUMULATING, EtfFactsheet.Replication.PHYSICAL, Optional.empty(), List.of(),
-                EtfFactsheet.CurrencyHedge.UNKNOWN, Optional.empty(), Optional.empty(), List.of()));
+                EtfFactsheet.CurrencyHedge.UNKNOWN, Optional.empty(), Optional.empty(), Optional.empty(), List.of()));
         when(quoteReader.supports(source)).thenReturn(true);
         when(quoteReader.read(source)).thenReturn(Optional.of(new ExternalQuoteHistory(
                 SOURCE, "Vanguard ETF", Currency.getInstance("GBP"),
@@ -173,7 +188,7 @@ class EtfFactsheetControllerTest {
         when(isharesReader.read(source.toString())).thenReturn(new EtfFactsheet(
                 source, "iShares Core MSCI World UCITS ETF", "IE00B4L5Y983",
                 Optional.empty(), Optional.empty(), Distribution.ACCUMULATING, EtfFactsheet.Replication.PHYSICAL,
-                Optional.empty(), List.of(), EtfFactsheet.CurrencyHedge.UNKNOWN, Optional.empty(), Optional.empty(),
+                Optional.empty(), List.of(), EtfFactsheet.CurrencyHedge.UNKNOWN, Optional.empty(), Optional.empty(), Optional.empty(),
                 List.of(new EtfFactsheet.Listing("EUNL", "Deutsche Boerse Xetra", "EUR"))));
 
         mvc.perform(post(ExternalQuoteController.PATH).session(session).param("url", source.toString()))
@@ -229,7 +244,7 @@ class EtfFactsheetControllerTest {
         when(isharesReader.read(source)).thenReturn(new EtfFactsheet(
                 URI.create(source), "Sample ETF", "IE00B4L5Y983",
                 Optional.empty(), Optional.empty(), Distribution.ACCUMULATING, EtfFactsheet.Replication.PHYSICAL,
-                Optional.empty(), List.of(), EtfFactsheet.CurrencyHedge.UNKNOWN, Optional.empty(), Optional.empty(),
+                Optional.empty(), List.of(), EtfFactsheet.CurrencyHedge.UNKNOWN, Optional.empty(), Optional.empty(), Optional.empty(),
                 List.of(new EtfFactsheet.Listing("EUNL", "Deutsche Boerse Xetra", "EUR"),
                         new EtfFactsheet.Listing("IWDA", "Euronext Amsterdam", "EUR"),
                         new EtfFactsheet.Listing("SAMPLE", "Deutsche Boerse Xetra", "EUR"))));

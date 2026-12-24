@@ -3,7 +3,13 @@ package io.github.aguerredev.market_watchlist.factsheets;
 import java.io.IOException;
 import java.math.BigDecimal;
 import java.net.URI;
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeParseException;
+import java.time.format.ResolverStyle;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
@@ -12,6 +18,8 @@ import io.github.aguerredev.market_watchlist.factsheets.EtfFactsheet.CurrencyHed
 import io.github.aguerredev.market_watchlist.factsheets.EtfFactsheet.Distribution;
 import io.github.aguerredev.market_watchlist.factsheets.EtfFactsheet.Listing;
 import io.github.aguerredev.market_watchlist.factsheets.EtfFactsheet.Replication;
+import io.github.aguerredev.market_watchlist.factsheets.EtfFactsheet.SectorAllocation;
+import io.github.aguerredev.market_watchlist.factsheets.EtfFactsheet.SectorWeight;
 import io.github.aguerredev.market_watchlist.sources.ProductPageHttp;
 import io.github.aguerredev.market_watchlist.sources.StructuredFundData;
 import org.jsoup.nodes.Document;
@@ -27,6 +35,9 @@ public class ISharesFactsheetReader implements EtfFactsheetReader {
     private static final Pattern ISIN = Pattern.compile("[A-Z]{2}[A-Z0-9]{9}[0-9]");
     private static final Pattern CURRENCY = Pattern.compile("[A-Z]{3}");
     private static final Pattern TER = Pattern.compile("([0-9]+(?:\\.[0-9]+)?)\\s*%?");
+    private static final DateTimeFormatter EXPOSURE_DATE = DateTimeFormatter.ofPattern("d/MMM/uuuu", Locale.UK)
+            .withResolverStyle(ResolverStyle.STRICT);
+    private static final Pattern SECTOR_PERCENT = Pattern.compile("[0-9]+(?:\\.[0-9]+)?");
     private static final int MAX_URL_LENGTH = 2_048;
     private static final int MAX_HTML_BYTES = 5_000_000;
 
@@ -86,7 +97,47 @@ public class ISharesFactsheetReader implements EtfFactsheetReader {
 
         return new EtfFactsheet(source, name.orElseThrow(), isin.orElseThrow(), benchmark, charge,
                 distribution, replication, baseCurrency, List.of(), CurrencyHedge.UNKNOWN,
-                Optional.empty(), Optional.empty(), listings(document));
+                Optional.empty(), Optional.empty(), sectorAllocation(document), listings(document));
+    }
+
+    private static Optional<SectorAllocation> sectorAllocation(Document document) {
+        var panel = document.getElementById("tabpanel-exposureBreakdowns-sector");
+        if (panel == null) {
+            return Optional.empty();
+        }
+
+        var dateLabel = panel.select("div").stream()
+                .filter(element -> element.ownText().equalsIgnoreCase("% of Market Value as of"))
+                .findFirst();
+        var date = dateLabel.map(Element::nextElementSibling).map(Element::text);
+        if (date.isEmpty()) {
+            return Optional.empty();
+        }
+
+        var sectors = new ArrayList<SectorWeight>();
+        for (var row : panel.select("table[data-id=exposurebreakdowns-sector-table] tbody tr")) {
+            var name = row.select("td.colType").text();
+            var value = row.select("td.colFund").text();
+            if (name.isBlank() || !SECTOR_PERCENT.matcher(value).matches()) {
+                return Optional.empty();
+            }
+            var weight = new BigDecimal(value).movePointLeft(2);
+            if (weight.compareTo(BigDecimal.ONE) > 0) {
+                return Optional.empty();
+            }
+            if (weight.signum() > 0) {
+                sectors.add(new SectorWeight(name, weight));
+            }
+        }
+
+        if (sectors.isEmpty()) {
+            return Optional.empty();
+        }
+        try {
+            return Optional.of(new SectorAllocation(LocalDate.parse(date.orElseThrow(), EXPOSURE_DATE), sectors));
+        } catch (DateTimeParseException exception) {
+            return Optional.empty();
+        }
     }
 
     private static List<Listing> listings(Document document) {

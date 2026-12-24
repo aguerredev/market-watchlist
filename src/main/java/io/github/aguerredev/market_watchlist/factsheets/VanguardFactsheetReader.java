@@ -83,7 +83,7 @@ public class VanguardFactsheetReader implements EtfFactsheetReader {
 
         return new EtfFactsheet(source, heading, isin, benchmark, ongoingCharge, distribution,
                 replication, baseCurrency, listedCurrencies, hedge, holdingsConcentration(document),
-                countryAllocation(document), List.of());
+                countryAllocation(document), Optional.empty(), List.of());
     }
 
     private static Optional<HoldingsConcentration> holdingsConcentration(Document document) {

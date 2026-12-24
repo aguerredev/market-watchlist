@@ -2,6 +2,7 @@ package io.github.aguerredev.market_watchlist.factsheets;
 
 import java.math.BigDecimal;
 import java.net.URI;
+import java.time.LocalDate;
 import java.util.List;
 
 import org.jsoup.Jsoup;
@@ -32,6 +33,13 @@ class ISharesFactsheetReaderTest {
                     ]}
                 ]}
                 </script>
+                <div id="tabpanel-exposureBreakdowns-sector">
+                  <div><div>% of Market Value as of</div><div>15/Sept/2026</div></div>
+                  <table data-id="exposurebreakdowns-sector-table"><tbody>
+                    <tr><td class="colType">Technology</td><td class="colFund">28.11</td></tr>
+                    <tr><td class="colType">Financials</td><td class="colFund">15.95</td></tr>
+                  </tbody></table>
+                </div>
                 <table><tbody><tr>
                     <td data-id="keyFundFacts-isin-data">IE00B4L5Y983</td>
                     <td data-id="keyFundFacts-useOfProfitsCode-data">Accumulating</td>
@@ -54,6 +62,10 @@ class ISharesFactsheetReaderTest {
         assertEquals(EtfFactsheet.Distribution.ACCUMULATING, facts.distribution());
         assertEquals(EtfFactsheet.Replication.PHYSICAL, facts.replication());
         assertEquals("USD", facts.baseCurrency().orElseThrow());
+        var allocation = facts.sectorAllocation().orElseThrow();
+        assertEquals(LocalDate.of(2026, 9, 15), allocation.asOf());
+        assertEquals(List.of(new EtfFactsheet.SectorWeight("Technology", new BigDecimal("0.2811")),
+                new EtfFactsheet.SectorWeight("Financials", new BigDecimal("0.1595"))), allocation.sectors());
         assertTrue(facts.tradingCurrencies().isEmpty());
         assertEquals(List.of(new EtfFactsheet.Listing("EUNL", "Deutsche Boerse Xetra", "EUR")),
                 facts.listings());
@@ -77,6 +89,7 @@ class ISharesFactsheetReaderTest {
         assertEquals(new BigDecimal("0.0017"), facts.ongoingCharge().orElseThrow());
         assertEquals(EtfFactsheet.Distribution.DISTRIBUTING, facts.distribution());
         assertEquals(EtfFactsheet.Replication.UNKNOWN, facts.replication());
+        assertTrue(facts.sectorAllocation().isEmpty());
     }
 
     @Test
