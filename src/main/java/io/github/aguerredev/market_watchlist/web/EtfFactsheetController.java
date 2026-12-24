@@ -26,7 +26,7 @@ public class EtfFactsheetController {
     private static final String VIEW = "etf-factsheet";
     private static final String REDIRECT = "redirect:" + PATH;
     private static final int PORTFOLIO_WEIGHT_DECIMAL_PLACES = 2;
-    private static final int DISPLAYED_SECTORS = 5;
+    private static final int DISPLAYED_ALLOCATION_WEIGHTS = 5;
     static final String FACTSHEET_ATTRIBUTE = "explainedEtfFactsheet";
 
     private final List<EtfFactsheetReader> readers;
@@ -59,6 +59,8 @@ public class EtfFactsheetController {
             });
             factsheet.countryAllocation().ifPresent(allocation -> {
                 var countries = allocation.countries().stream()
+                        .sorted(Comparator.comparing(EtfFactsheet.CountryWeight::weight).reversed())
+                        .limit(DISPLAYED_ALLOCATION_WEIGHTS)
                         .map(country -> new DisplayWeight(country.country(), weightFormat.format(country.weight())))
                         .toList();
                 model.addAttribute("countryWeights", countries);
@@ -67,7 +69,7 @@ public class EtfFactsheetController {
             factsheet.sectorAllocation().ifPresent(allocation -> {
                 var sectors = allocation.sectors().stream()
                         .sorted(Comparator.comparing(EtfFactsheet.SectorWeight::weight).reversed())
-                        .limit(DISPLAYED_SECTORS)
+                        .limit(DISPLAYED_ALLOCATION_WEIGHTS)
                         .map(sector -> new DisplayWeight(sector.sector(), weightFormat.format(sector.weight())))
                         .toList();
                 model.addAttribute("sectorWeights", sectors);
