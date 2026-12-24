@@ -684,8 +684,12 @@ h3 {
     vertical-align: middle;
 }
 
-.comparison-chart-legend li + li::before {
+.comparison-chart-legend li:nth-child(2)::before {
     border-top: 2px dashed #5446a5;
+}
+
+.comparison-chart-legend li:nth-child(3)::before {
+    border-top: 2px dotted #a65313;
 }
 
 .comparison-table {

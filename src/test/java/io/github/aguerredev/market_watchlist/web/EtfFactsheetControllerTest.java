@@ -423,11 +423,18 @@ class EtfFactsheetControllerTest {
                 holdings.select("thead .indicator-meta").eachText());
         var returnRows = Jsoup.parse(page).select("table[aria-labelledby=comparison-returns] tbody tr");
         assertEquals(3, returnRows.size());
-        assertEquals(List.of("+10.00%", "-10.00%"), returnRows.first().select(".comparison-price-return").eachText());
+        assertEquals(List.of("+10.00%", "-10.00%", "0.00%"),
+                returnRows.first().select(".comparison-price-return").eachText());
         var drawdowns = returnRows.first().select("td").eachText();
         assertEquals("+10.00% Maximum drawdown: 0.00%", drawdowns.get(0));
         assertEquals("-10.00% Maximum drawdown: -10.00% Peak close: Oct 29, 2026. Low close: Nov 30, 2026.",
                 drawdowns.get(1));
+        assertEquals("0.00% Maximum drawdown: 0.00%", drawdowns.get(2));
+        var updatedReturns = Jsoup.parse(updatedPage).selectFirst("table[aria-labelledby=comparison-returns]");
+        assertNotNull(updatedReturns);
+        assertEquals("60% / 40% mix", updatedReturns.select("thead th").last().text());
+        assertEquals(List.of("+10.00%", "-10.00%", "+2.00%"),
+                updatedReturns.select("tbody tr").first().select(".comparison-price-return").eachText());
         assertEquals("1 month From Oct 29, 2026", returnRows.first().selectFirst("th").text());
         assertEquals("Insufficient shared price history for this period.", returnRows.get(2).selectFirst("td").text());
         assertEquals(List.of("EUNL.XETRA · EUR", "IWDA.AS · EUR"),

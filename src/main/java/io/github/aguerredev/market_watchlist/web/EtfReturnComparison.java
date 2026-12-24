@@ -1,6 +1,7 @@
 package io.github.aguerredev.market_watchlist.web;
 
 import java.math.BigDecimal;
+import java.math.MathContext;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.NavigableMap;
@@ -15,7 +16,10 @@ import io.github.aguerredev.market_watchlist.quotes.MaximumDrawdown;
 record EtfReturnComparison(String currency, LocalDate endDate, List<Period> periods,
         List<SharedClose> closes, String unavailableKey) {
 
-    static EtfReturnComparison calculate(ExternalQuoteHistory left, ExternalQuoteHistory right) {
+    private static final BigDecimal INDEX_BASE = BigDecimal.valueOf(100);
+
+    static EtfReturnComparison calculate(ExternalQuoteHistory left, ExternalQuoteHistory right,
+            BigDecimal leftShare) {
         if (left == null || right == null) {
             return unavailable("comparison.returns-no-series");
         }
@@ -34,9 +38,14 @@ record EtfReturnComparison(String currency, LocalDate endDate, List<Period> peri
         var end = leftPrices.lastKey();
         var periods = PriceHistoryView.CHART_RANGES.stream().map(range -> {
             var start = leftPrices.floorKey(end.minusMonths(range.months()));
-            return start == null ? new Period(range.key(), null, null, null)
-                    : new Period(range.key(), start, performance(leftPrices.tailMap(start, true)),
-                            performance(rightPrices.tailMap(start, true)));
+            if (start == null) {
+                return new Period(range.key(), null, null, null, null, List.of());
+            }
+            var leftRange = leftPrices.tailMap(start, true);
+            var rightRange = rightPrices.tailMap(start, true);
+            var blend = blendedPrices(leftRange, rightRange, leftShare);
+            return new Period(range.key(), start, performance(leftRange), performance(rightRange),
+                    performance(blend), List.copyOf(blend.values()));
         }).toList();
         var closes = leftPrices.entrySet().stream()
                 .map(entry -> new SharedClose(entry.getKey(), entry.getValue(), rightPrices.get(entry.getKey())))
@@ -54,6 +63,19 @@ record EtfReturnComparison(String currency, LocalDate endDate, List<Period> peri
         return prices;
     }
 
+    private static NavigableMap<LocalDate, BigDecimal> blendedPrices(NavigableMap<LocalDate, BigDecimal> left,
+            NavigableMap<LocalDate, BigDecimal> right, BigDecimal leftShare) {
+        var leftStart = left.firstEntry().getValue();
+        var rightStart = right.firstEntry().getValue();
+        var blend = new TreeMap<LocalDate, BigDecimal>();
+        left.forEach((date, price) -> {
+            var leftIndex = price.divide(leftStart, MathContext.DECIMAL128);
+            var rightIndex = right.get(date).divide(rightStart, MathContext.DECIMAL128);
+            blend.put(date, EtfAllocationView.weighted(leftIndex, rightIndex, leftShare).multiply(INDEX_BASE));
+        });
+        return blend;
+    }
+
     private static Performance performance(NavigableMap<LocalDate, BigDecimal> prices) {
         var closes = prices.entrySet().stream()
                 .map(entry -> new ClosingPrice(entry.getKey(), entry.getValue()))
@@ -66,5 +88,6 @@ record EtfReturnComparison(String currency, LocalDate endDate, List<Period> peri
 
     record SharedClose(LocalDate date, BigDecimal left, BigDecimal right) {}
 
-    record Period(String key, LocalDate startDate, Performance left, Performance right) {}
+    record Period(String key, LocalDate startDate, Performance left, Performance right,
+            Performance blended, List<BigDecimal> blendedIndex) {}
 }

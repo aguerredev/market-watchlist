@@ -99,10 +99,12 @@ public class EtfComparisonController {
                 model.addAttribute("returnEndDate", dateFormat.format(returns.endDate()));
                 var dates = returns.closes().stream().map(EtfReturnComparison.SharedClose::date).toList();
                 var ranges = returns.periods().stream().filter(period -> period.startDate() != null)
-                        .map(period -> new ChartPeriod(period.key(), dates.indexOf(period.startDate())))
+                        .map(period -> new ChartPeriod(period.key(), dates.indexOf(period.startDate()),
+                                period.blendedIndex()))
                         .toList();
                 if (!ranges.isEmpty()) {
                     model.addAttribute("comparisonChartRanges", ranges);
+                    model.addAttribute("comparisonChartBlended", ranges.stream().map(ChartPeriod::blendedIndex).toList());
                     model.addAttribute("comparisonChartDates", dates.stream().map(dateFormat::format).toList());
                     model.addAttribute("comparisonChartLeft", returns.closes().stream()
                             .map(EtfReturnComparison.SharedClose::left).toList());
@@ -113,7 +115,8 @@ public class EtfComparisonController {
                         period.startDate() == null ? new ReturnRow(period.key(), null, List.of(), false)
                                 : new ReturnRow(period.key(), dateFormat.format(period.startDate()),
                                         List.of(PerformanceCell.of(period.left(), returnFormat, dateFormat),
-                                                PerformanceCell.of(period.right(), returnFormat, dateFormat)), true))
+                                                PerformanceCell.of(period.right(), returnFormat, dateFormat),
+                                                PerformanceCell.of(period.blended(), returnFormat, dateFormat)), true))
                         .toList());
             }
         }
@@ -268,11 +271,12 @@ public class EtfComparisonController {
         EtfReturnComparison returns() {
             return EtfReturnComparison.calculate(
                     leftSeries.isEmpty() ? null : leftSeries.get(leftSelection).history(),
-                    rightSeries.isEmpty() ? null : rightSeries.get(rightSelection).history());
+                    rightSeries.isEmpty() ? null : rightSeries.get(rightSelection).history(),
+                    EtfAllocationView.share(leftAllocationPercent));
         }
     }
 
-    public record ChartPeriod(String key, int startIndex) {}
+    public record ChartPeriod(String key, int startIndex, List<BigDecimal> blendedIndex) {}
 
     public record ReturnRow(String key, String startDate, List<PerformanceCell> cells, boolean available) {}
 
