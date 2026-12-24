@@ -27,19 +27,23 @@
             </nav>
 
             <nav class="language-switch" th:aria-label="#{home.language}">
-                <a th:href="${quoteSetupToken != null and searchPrefill != null}
+                <a th:href="${comparisonPrefill != null}
+                              ? @{${pagePath}(leftUrl=${comparisonPrefill},lang='en-US')}
+                              : (${quoteSetupToken != null and searchPrefill != null}
                               ? @{${pagePath}(query=${searchPrefill},setup=${quoteSetupToken},lang='en-US')}
                               : (${quoteSetupToken != null and symbol != null}
                               ? @{${pagePath}(symbol=${symbol},setup=${quoteSetupToken},lang='en-US')}
                               : (${searchPrefill != null} ? @{${pagePath}(query=${searchPrefill},lang='en-US')}
-                              : (${symbol == null} ? @{${pagePath}(lang='en-US')} : @{${pagePath}(symbol=${symbol},lang='en-US')})))"
+                              : (${symbol == null} ? @{${pagePath}(lang='en-US')} : @{${pagePath}(symbol=${symbol},lang='en-US')}))))"
                    lang="en" th:attr="aria-current=${#locale.language == 'en' ? 'true' : null}">English</a>
-                <a th:href="${quoteSetupToken != null and searchPrefill != null}
+                <a th:href="${comparisonPrefill != null}
+                              ? @{${pagePath}(leftUrl=${comparisonPrefill},lang='es-ES')}
+                              : (${quoteSetupToken != null and searchPrefill != null}
                               ? @{${pagePath}(query=${searchPrefill},setup=${quoteSetupToken},lang='es-ES')}
                               : (${quoteSetupToken != null and symbol != null}
                               ? @{${pagePath}(symbol=${symbol},setup=${quoteSetupToken},lang='es-ES')}
                               : (${searchPrefill != null} ? @{${pagePath}(query=${searchPrefill},lang='es-ES')}
-                              : (${symbol == null} ? @{${pagePath}(lang='es-ES')} : @{${pagePath}(symbol=${symbol},lang='es-ES')})))"
+                              : (${symbol == null} ? @{${pagePath}(lang='es-ES')} : @{${pagePath}(symbol=${symbol},lang='es-ES')}))))"
                    lang="es" th:attr="aria-current=${#locale.language == 'es' ? 'true' : null}">Espa&ntilde;ol</a>
             </nav>
         </div>

@@ -20,6 +20,8 @@
                     <button type="submit" class="button button--primary"
                             th:text="#{factsheet.analyze-quote}">Analyze this quote</button>
                 </form>
+                <a class="button button--secondary" th:href="@{/etfs/compare(leftUrl=${factsheet.source().toString()})}"
+                   th:text="#{comparison.from-factsheet}">Compare with another ETF</a>
                 <a class="button button--secondary" href="#factsheet-url-form"
                    th:text="#{factsheet.change-url}">Explain another ETF</a>
                 <a class="indicator-meta" th:href="${factsheet.source().toString()}"

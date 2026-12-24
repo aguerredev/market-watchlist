@@ -105,6 +105,13 @@ class EtfFactsheetControllerTest {
                 .andExpect(content().string(containsString("80.5%")))
                 .andReturn().getResponse().getContentAsString();
         var document = Jsoup.parse(page);
+        var compareLink = document.selectFirst("header.factsheet-summary a[href^=/etfs/compare]");
+        assertNotNull(compareLink);
+        var prefilled = mvc.perform(get(compareLink.attr("href")).session(session))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        var comparisonPage = Jsoup.parse(prefilled);
+        assertEquals(SOURCE.toString(), comparisonPage.selectFirst("#left-url").val());
+        assertNotNull(comparisonPage.selectFirst("#right-url[autofocus]"));
         assertEquals(List.of("Fund and benchmark", "Costs, dividends, and currencies", "Portfolio exposure"),
                 document.select(".factsheet-result section h2").eachText());
         assertEquals(3, document.select(".factsheet-result details:not([open])").size());
@@ -130,7 +137,7 @@ class EtfFactsheetControllerTest {
                 .andExpect(content().string(containsString("80,5")))
                 .andExpect(content().string(containsString("0,07")));
 
-        verify(reader).supports(SOURCE.toString());
+        verify(reader, times(2)).supports(SOURCE.toString());
         verify(reader).read(SOURCE.toString());
         verifyNoMoreInteractions(reader);
     }

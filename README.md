@@ -65,7 +65,9 @@ unavailable.
 
 ## Compare two ETFs
 
-Open **Compare ETFs** and paste two supported issuer product URLs. The table
+Open **Compare ETFs** and paste two supported issuer product URLs. From a
+factsheet, **Compare with another ETF** fills the first URL and focuses the
+second field. The app reads the two URLs when you submit the comparison. The table
 compares their benchmark, ongoing charges, dividend policy, replication
 method, and base currency. Unavailable fields are marked in each column,
 and the fund names link to the original issuer pages. The comparison works
