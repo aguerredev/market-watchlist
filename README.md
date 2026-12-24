@@ -104,7 +104,10 @@ on supported product pages or through the public data used by their holdings tab
 
 The ETF allocation simulator starts at 50/50. Adjust the first ETF's share
 to see the weighted annual ongoing charge and the combined portfolio weight
-of each shared holding. The simulator includes a worked example in English
+of each shared holding, country, and sector. The country and sector tables
+retain the issuer dates and the leading categories from the comparison. A
+combined weight requires a published value from both funds, and a published
+zero is included in the calculation. The simulator includes a worked example in English
 and Spanish. A holding with weights of 8% and 4%
 has a combined weight of 6.4% in a 60/40 mix. The holdings estimate covers
 only matches in the published top positions. Updating the allocation reuses

@@ -23,12 +23,12 @@ final class AllocationComparison {
 
     private AllocationComparison() {}
 
-    static List<Row> countries(CountryAllocation left, CountryAllocation right, Locale locale) {
-        return rows(byCountry(left), byCountry(right), locale, true);
+    static List<Row> countries(CountryAllocation left, CountryAllocation right, BigDecimal leftShare, Locale locale) {
+        return rows(byCountry(left), byCountry(right), leftShare, locale, true);
     }
 
-    static List<Row> sectors(SectorAllocation left, SectorAllocation right, Locale locale) {
-        return rows(bySector(left), bySector(right), locale, false);
+    static List<Row> sectors(SectorAllocation left, SectorAllocation right, BigDecimal leftShare, Locale locale) {
+        return rows(bySector(left), bySector(right), leftShare, locale, false);
     }
 
     static SectorConcentration sectorConcentration(SectorAllocation allocation, Locale locale) {
@@ -50,14 +50,20 @@ final class AllocationComparison {
     }
 
     private static List<Row> rows(Map<String, Weight> leftWeights, Map<String, Weight> rightWeights,
-            Locale locale, boolean localizeCountries) {
+            BigDecimal leftShare, Locale locale, boolean localizeCountries) {
         var format = percentFormat(locale);
         return Stream.concat(largest(leftWeights, DISPLAY_LIMIT), largest(rightWeights, DISPLAY_LIMIT))
                 .distinct()
                 .sorted(Comparator.comparing((String key) -> weight(leftWeights, key).max(weight(rightWeights, key)))
                         .reversed().thenComparing(Comparator.naturalOrder()))
-                .map(key -> new Row(displayName(key, leftWeights, rightWeights, locale, localizeCountries),
-                        formatted(leftWeights.get(key), format), formatted(rightWeights.get(key), format)))
+                .map(key -> {
+                    var left = leftWeights.get(key);
+                    var right = rightWeights.get(key);
+                    var blended = left == null || right == null ? null
+                            : format.format(EtfAllocationView.weighted(left.value(), right.value(), leftShare));
+                    return new Row(displayName(key, leftWeights, rightWeights, locale, localizeCountries),
+                            formatted(left, format), formatted(right, format), blended);
+                })
                 .toList();
     }
 
@@ -133,5 +139,5 @@ final class AllocationComparison {
 
     public record SectorConcentration(String sector, String weight, String topThreeWeight) {}
 
-    public record Row(String label, String left, String right) {}
+    public record Row(String label, String left, String right, String blended) {}
 }

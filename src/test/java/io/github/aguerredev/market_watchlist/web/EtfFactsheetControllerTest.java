@@ -393,7 +393,7 @@ class EtfFactsheetControllerTest {
         var defaultAllocation = Jsoup.parse(page).selectFirst("#comparison-allocation");
         assertNotNull(defaultAllocation);
         assertEquals("50", defaultAllocation.selectFirst("input").val());
-        assertEquals(List.of("Example 4.5%"), defaultAllocation.select("tbody tr").eachText());
+        assertEquals(List.of("Example 4.5%"), defaultAllocation.select("table[aria-labelledby=allocation-holdings] tbody tr").eachText());
 
         mvc.perform(post(path + "/allocation").session(session).param("leftPercent", "60"))
                 .andExpect(redirectedUrl(path + "#comparison-allocation"));
@@ -402,8 +402,19 @@ class EtfFactsheetControllerTest {
         var updatedAllocation = Jsoup.parse(updatedPage).selectFirst("#comparison-allocation");
         assertNotNull(updatedAllocation);
         assertEquals("60", updatedAllocation.selectFirst("input").val());
-        assertEquals(List.of("Example 4.8%"), updatedAllocation.select("tbody tr").eachText());
+        assertEquals(List.of("Example 4.8%"), updatedAllocation.select("table[aria-labelledby=allocation-holdings] tbody tr").eachText());
         assertTrue(updatedAllocation.text().contains("About 0.148% per year"));
+        var blendedGeography = updatedAllocation.selectFirst("table[aria-labelledby=allocation-geography]");
+        assertNotNull(blendedGeography);
+        assertEquals(List.of("United States 100% 72.82% 89.13%", "Japan 0% 5.64% 2.26%",
+                        "Canada Unavailable 3.1% Unavailable"),
+                blendedGeography.select("tbody tr").eachText());
+        assertEquals(List.of("Allocation as of Nov 30, 2026.", "Allocation as of Dec 22, 2026."),
+                blendedGeography.select("thead .indicator-meta").eachText());
+        var blendedSectors = updatedAllocation.selectFirst("table[aria-labelledby=allocation-sectors]");
+        assertNotNull(blendedSectors);
+        assertEquals("Information Technology Unavailable 28.11% Unavailable",
+                blendedSectors.selectFirst("tbody tr").text());
         assertEquals("Example with €1,000", updatedAllocation.selectFirst("#allocation-example").text());
         assertTrue(updatedAllocation.select("li").eachText().getFirst().contains("€1.22"));
         assertTrue(updatedAllocation.select("li").eachText().getLast().contains("€64"));

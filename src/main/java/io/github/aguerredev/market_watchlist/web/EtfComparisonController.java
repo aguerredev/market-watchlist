@@ -70,15 +70,16 @@ public class EtfComparisonController {
             model.addAttribute("holdingsComparison", holdings);
             model.addAttribute("allocation", EtfAllocationView.of(comparison.leftAllocationPercent(),
                     comparison.left().ongoingCharge(), comparison.right().ongoingCharge(), holdings, locale));
+            var leftShare = EtfAllocationView.share(comparison.leftAllocationPercent());
             var leftAllocation = comparison.left().countryAllocation().orElse(null);
             var rightAllocation = comparison.right().countryAllocation().orElse(null);
             var geographyDates = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale);
-            model.addAttribute("geographicRows", AllocationComparison.countries(leftAllocation, rightAllocation, locale));
+            model.addAttribute("geographicRows", AllocationComparison.countries(leftAllocation, rightAllocation, leftShare, locale));
             model.addAttribute("leftAllocationDate", leftAllocation == null ? null : geographyDates.format(leftAllocation.asOf()));
             model.addAttribute("rightAllocationDate", rightAllocation == null ? null : geographyDates.format(rightAllocation.asOf()));
             var leftSectors = comparison.left().sectorAllocation().orElse(null);
             var rightSectors = comparison.right().sectorAllocation().orElse(null);
-            model.addAttribute("sectorRows", AllocationComparison.sectors(leftSectors, rightSectors, locale));
+            model.addAttribute("sectorRows", AllocationComparison.sectors(leftSectors, rightSectors, leftShare, locale));
             model.addAttribute("leftSectorConcentration", AllocationComparison.sectorConcentration(leftSectors, locale));
             model.addAttribute("rightSectorConcentration", AllocationComparison.sectorConcentration(rightSectors, locale));
             model.addAttribute("leftSectorDate", leftSectors == null ? null : geographyDates.format(leftSectors.asOf()));
