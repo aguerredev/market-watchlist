@@ -29,6 +29,6 @@ public class WebConfig implements WebMvcConfigurer {
         interceptor.setIgnoreInvalidLocale(true);
         registry.addInterceptor(interceptor).addPathPatterns(
                 "/", EtfFactsheetController.PATH, ExternalQuoteController.PATH,
-                EtfSearchController.SEARCH_PATH, ClosingPriceImportController.IMPORT_PATH);
+                EtfSearchController.SEARCH_PATH, ClosingPriceImportController.IMPORT_PATH, EtfComparisonController.PATH);
     }
 }

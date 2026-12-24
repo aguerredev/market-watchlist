@@ -293,4 +293,46 @@ class EtfFactsheetControllerTest {
         verify(quoteReader).supports(source);
         verifyNoMoreInteractions(quoteReader);
     }
+
+    @Test
+    void comparesTwoSourcesAndLocalizesMissingFieldsWithoutReadingAgain() throws Exception {
+        var mvc = MockMvcBuilders.webAppContextSetup(context).build();
+        var session = new MockHttpSession();
+        var right = URI.create("https://www.ishares.com/uk/individual/en/products/251882/sample");
+        when(reader.supports(SOURCE.toString())).thenReturn(true);
+        when(reader.read(SOURCE.toString())).thenReturn(comparisonFund(SOURCE, "First fund", Optional.of("S&P 500")));
+        when(isharesReader.supports(right.toString())).thenReturn(true);
+        when(isharesReader.read(right.toString())).thenReturn(comparisonFund(right, "Second fund", Optional.empty()));
+        var path = EtfComparisonController.PATH;
+
+        mvc.perform(post(path).session(session).param("leftUrl", SOURCE.toString()).param("rightUrl", right.toString()))
+                .andExpect(redirectedUrl(path));
+        var page = mvc.perform(get(path).session(session))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        var table = Jsoup.parse(page).selectFirst(".comparison-table");
+        assertNotNull(table);
+        assertEquals(List.of("First fund", "Second fund"), table.select("thead a").eachText());
+        assertEquals(List.of("S&P 500", "Unavailable"), table.select("tbody tr").first().select("td").eachText());
+        assertEquals(5, table.select("tbody tr").size());
+
+        mvc.perform(get(path).session(session).param("lang", "es-ES"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Comparar ETFs")))
+                .andExpect(content().string(containsString("No disponible")));
+        verify(reader).read(SOURCE.toString());
+        verify(isharesReader).read(right.toString());
+
+        mvc.perform(post(path).session(session).param("leftUrl", SOURCE.toString())
+                        .param("rightUrl", "https://example.com/"))
+                .andExpect(redirectedUrl(path));
+        mvc.perform(get(path).session(session))
+                .andExpect(content().string(containsString("Both URLs must be supported ETF product pages.")));
+        verify(reader).read(SOURCE.toString());
+    }
+
+    private static EtfFactsheet comparisonFund(URI source, String name, Optional<String> benchmark) {
+        return new EtfFactsheet(source, name, "IE00B4L5Y983", benchmark, Optional.of(new BigDecimal("0.002")),
+                Distribution.ACCUMULATING, EtfFactsheet.Replication.PHYSICAL, Optional.of("USD"), List.of(),
+                EtfFactsheet.CurrencyHedge.UNKNOWN, Optional.empty(), Optional.empty(), Optional.empty(), List.of());
+    }
 }

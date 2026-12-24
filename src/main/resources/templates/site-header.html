@@ -22,6 +22,8 @@
                    th:attr="aria-current=${pagePath == '/quote-analysis' ? 'page' : null}">Analyze a quote</a>
                 <a class="button button--secondary" th:href="@{/factsheets}" th:text="#{factsheet.title}"
                    th:attr="aria-current=${pagePath == '/factsheets' ? 'page' : null}">Explain an ETF</a>
+                <a class="button button--secondary" th:href="@{/etfs/compare}" th:text="#{comparison.title}"
+                   th:attr="aria-current=${pagePath == '/etfs/compare' ? 'page' : null}">Compare ETFs</a>
             </nav>
 
             <nav class="language-switch" th:aria-label="#{home.language}">
