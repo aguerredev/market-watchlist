@@ -402,6 +402,18 @@ class EtfFactsheetControllerTest {
         mvc.perform(get(path).session(session))
                 .andExpect(content().string(containsString("Both URLs must be supported ETF product pages.")));
         verify(reader).read(SOURCE.toString());
+
+        var shareLink = Jsoup.parse(page).selectFirst("#comparison-share-link");
+        assertNotNull(shareLink);
+        var shared = mvc.perform(get(URI.create(shareLink.attr("href"))))
+                .andExpect(redirectedUrl(path)).andReturn();
+        var sharedSession = (MockHttpSession) shared.getRequest().getSession(false);
+        assertNotNull(sharedSession);
+        mvc.perform(get(path).session(sharedSession))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("First fund")))
+                .andExpect(content().string(containsString("Second fund")))
+                .andExpect(content().string(containsString("-10.00%")));
     }
 
     private static EtfFactsheet comparisonFund(URI source, String name, Optional<String> benchmark) {
