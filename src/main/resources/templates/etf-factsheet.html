@@ -141,7 +141,7 @@
                     <dd class="indicator-meta" th:if="${countryAllocationDate != null}"
                         th:text="#{factsheet.countries-as-of(${countryAllocationDate})}"></dd>
                     <dd th:if="${countryWeights != null}">
-                        <ul class="factsheet-country-list">
+                        <ul class="factsheet-allocation-list">
                             <li th:each="country : ${countryWeights}">
                                 <span th:text="${country.name()}"></span>
                                 <strong th:text="${country.weight()}"></strong>
@@ -151,8 +151,24 @@
                     <dd class="indicator-description" th:unless="${countryWeights != null}"
                         th:text="#{factsheet.countries-unavailable}"></dd>
                 </div>
+                <div>
+                    <dt th:text="#{factsheet.sectors}">Sector allocation</dt>
+                    <dd class="indicator-meta" th:if="${sectorAllocationDate != null}"
+                        th:text="#{factsheet.sectors-as-of(${sectorAllocationDate})}"></dd>
+                    <dd th:if="${sectorWeights != null}">
+                        <ul class="factsheet-allocation-list">
+                            <li th:each="sector : ${sectorWeights}">
+                                <span th:text="${sector.name()}"></span>
+                                <strong th:text="${sector.weight()}"></strong>
+                            </li>
+                        </ul>
+                    </dd>
+                    <dd class="indicator-description" th:unless="${sectorWeights != null}"
+                        th:text="#{factsheet.sectors-unavailable}"></dd>
+                </div>
             </dl>
-            <details class="factsheet-help" th:if="${holdingsWeight != null or countryWeights != null}">
+            <details class="factsheet-help"
+                     th:if="${holdingsWeight != null or countryWeights != null or sectorWeights != null}">
                 <summary th:text="#{factsheet.section-portfolio-help}">How to read the portfolio figures</summary>
                 <dl>
                     <div th:if="${holdingsWeight != null}">
@@ -165,6 +181,11 @@
                         <dd class="indicator-description" th:if="${countryWeights != null}"
                             th:text="#{factsheet.countries-description}"></dd>
                         <dd class="indicator-description" th:if="${countryWeights != null}" th:text="#{factsheet.countries-limit}"></dd>
+                    </div>
+                    <div th:if="${sectorWeights != null}">
+                        <dt th:text="#{factsheet.sectors}">Sector allocation</dt>
+                        <dd class="indicator-description" th:text="#{factsheet.sectors-description}"></dd>
+                        <dd class="indicator-description" th:text="#{factsheet.sectors-limit}"></dd>
                     </div>
                 </dl>
             </details>

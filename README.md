@@ -58,7 +58,9 @@ The concentration figure adds the published weights of up to ten of the
 largest positions and shows the number of positions and snapshot date.
 Separate share classes can count as separate positions. When the issuer
 provides a dated country breakdown for the full fund, the explainer shows
-up to five of its largest geographic weights. Missing fields are marked as
+up to five of its largest geographic weights. For iShares pages with a dated
+fund-level sector breakdown, it also shows up to five of the largest sector
+weights alongside the issuer's snapshot date. Missing fields are marked as
 unavailable.
 
 ## Analyze a quote from a URL

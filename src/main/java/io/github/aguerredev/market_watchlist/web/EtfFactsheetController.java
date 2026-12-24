@@ -4,6 +4,7 @@ import java.io.IOException;
 import java.text.NumberFormat;
 import java.time.format.DateTimeFormatter;
 import java.time.format.FormatStyle;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 
@@ -25,6 +26,7 @@ public class EtfFactsheetController {
     private static final String VIEW = "etf-factsheet";
     private static final String REDIRECT = "redirect:" + PATH;
     private static final int PORTFOLIO_WEIGHT_DECIMAL_PLACES = 2;
+    private static final int DISPLAYED_SECTORS = 5;
     static final String FACTSHEET_ATTRIBUTE = "explainedEtfFactsheet";
 
     private final List<EtfFactsheetReader> readers;
@@ -57,17 +59,26 @@ public class EtfFactsheetController {
             });
             factsheet.countryAllocation().ifPresent(allocation -> {
                 var countries = allocation.countries().stream()
-                        .map(country -> new DisplayCountry(country.country(), weightFormat.format(country.weight())))
+                        .map(country -> new DisplayWeight(country.country(), weightFormat.format(country.weight())))
                         .toList();
                 model.addAttribute("countryWeights", countries);
                 model.addAttribute("countryAllocationDate", dateFormat.format(allocation.asOf()));
+            });
+            factsheet.sectorAllocation().ifPresent(allocation -> {
+                var sectors = allocation.sectors().stream()
+                        .sorted(Comparator.comparing(EtfFactsheet.SectorWeight::weight).reversed())
+                        .limit(DISPLAYED_SECTORS)
+                        .map(sector -> new DisplayWeight(sector.sector(), weightFormat.format(sector.weight())))
+                        .toList();
+                model.addAttribute("sectorWeights", sectors);
+                model.addAttribute("sectorAllocationDate", dateFormat.format(allocation.asOf()));
             });
         }
 
         return VIEW;
     }
 
-    public record DisplayCountry(String name, String weight) {}
+    public record DisplayWeight(String name, String weight) {}
 
     @PostMapping(PATH)
     public String explain(@RequestParam("url") String url, HttpSession session, RedirectAttributes redirect) {

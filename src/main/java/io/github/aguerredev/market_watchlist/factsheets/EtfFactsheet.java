@@ -22,6 +22,7 @@ public record EtfFactsheet(
         CurrencyHedge currencyHedge,
         Optional<HoldingsConcentration> holdingsConcentration,
         Optional<CountryAllocation> countryAllocation,
+        Optional<SectorAllocation> sectorAllocation,
         List<Listing> listings) {
 
     public EtfFactsheet {
@@ -58,6 +59,14 @@ public record EtfFactsheet(
     }
 
     public record CountryWeight(String country, BigDecimal weight) {}
+
+    public record SectorAllocation(LocalDate asOf, List<SectorWeight> sectors) {
+        public SectorAllocation {
+            sectors = List.copyOf(sectors);
+        }
+    }
+
+    public record SectorWeight(String sector, BigDecimal weight) {}
 
     public record Listing(String ticker, String exchange, String currency) {}
 

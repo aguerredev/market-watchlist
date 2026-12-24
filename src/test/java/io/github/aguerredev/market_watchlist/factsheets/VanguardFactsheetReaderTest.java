@@ -118,6 +118,7 @@ class VanguardFactsheetReaderTest {
         assertTrue(factsheet.benchmark().isEmpty());
         assertTrue(factsheet.holdingsConcentration().isEmpty());
         assertTrue(factsheet.countryAllocation().isEmpty());
+        assertTrue(factsheet.sectorAllocation().isEmpty());
         assertTrue(factsheet.ongoingCharge().isEmpty());
         assertTrue(factsheet.baseCurrency().isEmpty());
         assertTrue(factsheet.tradingCurrencies().isEmpty());

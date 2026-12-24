@@ -105,7 +105,7 @@ class SiteNavigationTest {
         when(ishares.read(url.toString())).thenReturn(new EtfFactsheet(
                 url, "Sample ETF", isin, Optional.empty(), Optional.empty(),
                 EtfFactsheet.Distribution.ACCUMULATING, EtfFactsheet.Replication.PHYSICAL, Optional.empty(),
-                List.of(), EtfFactsheet.CurrencyHedge.UNKNOWN, Optional.empty(), Optional.empty(),
+                List.of(), EtfFactsheet.CurrencyHedge.UNKNOWN, Optional.empty(), Optional.empty(), Optional.empty(),
                 List.of(new EtfFactsheet.Listing("EUNL", "Deutsche Boerse Xetra", "EUR"))));
 
         var mvc = MockMvcBuilders.webAppContextSetup(context).build();
