@@ -14,6 +14,8 @@ import java.util.Optional;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
+import io.github.aguerredev.market_watchlist.factsheets.EtfFactsheet.CountryAllocation;
+import io.github.aguerredev.market_watchlist.factsheets.EtfFactsheet.CountryWeight;
 import io.github.aguerredev.market_watchlist.factsheets.EtfFactsheet.CurrencyHedge;
 import io.github.aguerredev.market_watchlist.factsheets.EtfFactsheet.Distribution;
 import io.github.aguerredev.market_watchlist.factsheets.EtfFactsheet.Listing;
@@ -25,6 +27,9 @@ import io.github.aguerredev.market_watchlist.sources.StructuredFundData;
 import org.jsoup.nodes.Document;
 import org.jsoup.nodes.Element;
 import org.springframework.stereotype.Service;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.DeserializationFeature;
+import tools.jackson.databind.json.JsonMapper;
 
 @Service
 public class ISharesFactsheetReader implements EtfFactsheetReader {
@@ -38,6 +43,10 @@ public class ISharesFactsheetReader implements EtfFactsheetReader {
     private static final DateTimeFormatter EXPOSURE_DATE = DateTimeFormatter.ofPattern("d/MMM/uuuu", Locale.UK)
             .withResolverStyle(ResolverStyle.STRICT);
     private static final Pattern SECTOR_PERCENT = Pattern.compile("[0-9]+(?:\\.[0-9]+)?");
+    private static final Pattern COUNTRY_CODE = Pattern.compile("[A-Z]{2}");
+    private static final JsonMapper JSON = JsonMapper.builder()
+            .enable(DeserializationFeature.USE_BIG_DECIMAL_FOR_FLOATS)
+            .build();
     private static final int MAX_URL_LENGTH = 2_048;
     private static final int MAX_HTML_BYTES = 5_000_000;
 
@@ -97,7 +106,54 @@ public class ISharesFactsheetReader implements EtfFactsheetReader {
 
         return new EtfFactsheet(source, name.orElseThrow(), isin.orElseThrow(), benchmark, charge,
                 distribution, replication, baseCurrency, List.of(), CurrencyHedge.UNKNOWN,
-                Optional.empty(), Optional.empty(), sectorAllocation(document), listings(document));
+                Optional.empty(), countryAllocation(document), sectorAllocation(document), listings(document));
+    }
+
+    private static Optional<CountryAllocation> countryAllocation(Document document) {
+        for (var component : document.select("walrus-render-on-client[componentprops*=exposureBreakdowns]")) {
+            try {
+                var props = JSON.readTree(component.attr("componentprops"));
+                if (props == null || !"exposureBreakdowns".equals(props.path("componentId").asString())) {
+                    continue;
+                }
+
+                var points = props.path("containersByNameMap").path("geography").path("subContainersByNameMap")
+                        .path("countries").path("dataPointsByNameMap");
+                var names = points.path("type").path("value");
+                var weights = points.path("fund").path("value");
+                var codes = points.path("code").path("value");
+                if (!names.isArray() || !weights.isArray() || !codes.isArray()
+                        || names.size() != weights.size() || names.size() != codes.size()) {
+                    continue;
+                }
+
+                var date = LocalDate.parse(points.path("asOf").path("value").asString(), DateTimeFormatter.BASIC_ISO_DATE);
+                var countries = new ArrayList<CountryWeight>();
+                for (int index = 0; index < names.size(); index++) {
+                    if (!COUNTRY_CODE.matcher(codes.get(index).asString()).matches()) {
+                        continue;
+                    }
+                    var name = names.get(index).asString().strip();
+                    var publishedWeight = weights.get(index);
+                    if (name.isBlank() || !publishedWeight.isNumber()) {
+                        return Optional.empty();
+                    }
+                    var weight = publishedWeight.decimalValue().movePointLeft(2);
+                    if (weight.compareTo(BigDecimal.ONE) > 0) {
+                        return Optional.empty();
+                    }
+                    if (weight.signum() > 0) {
+                        countries.add(new CountryWeight(name, weight));
+                    }
+                }
+                if (!countries.isEmpty()) {
+                    return Optional.of(new CountryAllocation(date, countries));
+                }
+            } catch (JacksonException | DateTimeParseException exception) {
+                // A missing or unreadable exposure snapshot leaves this field unavailable.
+            }
+        }
+        return Optional.empty();
     }
 
     private static Optional<SectorAllocation> sectorAllocation(Document document) {

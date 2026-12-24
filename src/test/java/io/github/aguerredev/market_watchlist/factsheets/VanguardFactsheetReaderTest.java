@@ -100,8 +100,8 @@ class VanguardFactsheetReaderTest {
         var allocation = factsheet.countryAllocation().orElseThrow();
         assertEquals(LocalDate.of(2026, 10, 31), allocation.asOf());
         assertEquals(List.of(
-                new EtfFactsheet.CountryWeight("USA", new BigDecimal("0.8050")),
-                new EtfFactsheet.CountryWeight("Japan", new BigDecimal("0.1950"))), allocation.countries());
+                new EtfFactsheet.CountryWeight("Japan", new BigDecimal("0.1950")),
+                new EtfFactsheet.CountryWeight("USA", new BigDecimal("0.8050"))), allocation.countries());
         assertTrue(factsheet.tracksSp500());
         assertTrue(factsheet.usesNetTotalReturn());
     }

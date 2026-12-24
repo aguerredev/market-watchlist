@@ -33,6 +33,17 @@ class ISharesFactsheetReaderTest {
                     ]}
                 ]}
                 </script>
+                <walrus-render-on-client componentprops='{
+                  "componentId":"exposureBreakdowns","containersByNameMap":{"geography":{
+                    "subContainersByNameMap":{"countries":{"dataPointsByNameMap":{
+                      "asOf":{"value":20261222},
+                      "type":{"value":["Japan","United States","Cash and/or Derivatives","Other"]},
+                      "code":{"value":["JP","US","CASHD_C","OTHR"]},
+                      "fund":{"value":[5.64,72.82,0.26,4.05]},
+                      "net":{"value":[0,0,0,0]}
+                    }}}
+                  }}
+                }'></walrus-render-on-client>
                 <div id="tabpanel-exposureBreakdowns-sector">
                   <div><div>% of Market Value as of</div><div>15/Sept/2026</div></div>
                   <table data-id="exposurebreakdowns-sector-table"><tbody>
@@ -62,6 +73,10 @@ class ISharesFactsheetReaderTest {
         assertEquals(EtfFactsheet.Distribution.ACCUMULATING, facts.distribution());
         assertEquals(EtfFactsheet.Replication.PHYSICAL, facts.replication());
         assertEquals("USD", facts.baseCurrency().orElseThrow());
+        var geography = facts.countryAllocation().orElseThrow();
+        assertEquals(LocalDate.of(2026, 12, 22), geography.asOf());
+        assertEquals(List.of(new EtfFactsheet.CountryWeight("Japan", new BigDecimal("0.0564")),
+                new EtfFactsheet.CountryWeight("United States", new BigDecimal("0.7282"))), geography.countries());
         var allocation = facts.sectorAllocation().orElseThrow();
         assertEquals(LocalDate.of(2026, 9, 15), allocation.asOf());
         assertEquals(List.of(new EtfFactsheet.SectorWeight("Technology", new BigDecimal("0.2811")),

@@ -36,7 +36,6 @@ public class VanguardFactsheetReader implements EtfFactsheetReader {
     private static final Pattern HEDGED = Pattern.compile("\\b(?:hedged|w\\u00e4hrungsgesichert)\\b");
     private static final Pattern UNHEDGED = Pattern.compile("\\b(?:unhedged|nicht w\\u00e4hrungsgesichert)\\b");
     private static final int MAX_CONCENTRATION_POSITIONS = 10;
-    private static final int MAX_DISPLAYED_COUNTRIES = 5;
     private static final DateTimeFormatter UK_HOLDINGS_DATE = DateTimeFormatter
             .ofPattern("'As at' d MMM uuuu", Locale.UK).withResolverStyle(ResolverStyle.STRICT);
     private static final DateTimeFormatter GERMAN_HOLDINGS_DATE = DateTimeFormatter
@@ -144,13 +143,9 @@ public class VanguardFactsheetReader implements EtfFactsheetReader {
             return Optional.empty();
         }
 
-        var largestCountries = countries.stream()
-                .filter(country -> country.weight().signum() > 0)
-                .sorted(Comparator.comparing(CountryWeight::weight).reversed())
-                .limit(MAX_DISPLAYED_COUNTRIES)
-                .toList();
-        return largestCountries.isEmpty() ? Optional.empty()
-                : Optional.of(new CountryAllocation(snapshot.asOf(), largestCountries));
+        var positiveCountries = countries.stream().filter(country -> country.weight().signum() > 0).toList();
+        return positiveCountries.isEmpty() ? Optional.empty()
+                : Optional.of(new CountryAllocation(snapshot.asOf(), positiveCountries));
     }
 
     private static Optional<PortfolioTable> portfolioTable(Document document, String english, String german) {
