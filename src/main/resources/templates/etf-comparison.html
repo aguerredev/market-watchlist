@@ -86,9 +86,9 @@
         </th:block>
     </section>
     <th:block th:replace="~{allocation-comparison :: exposure('comparison-geography', 'comparison.geography',
-        ${geographicRows}, ${leftAllocationDate}, ${rightAllocationDate}, 'factsheet.countries-as-of')}"></th:block>
+        ${geographicRows}, ${leftAllocationDate}, ${rightAllocationDate}, 'factsheet.countries-as-of', false)}"></th:block>
     <th:block th:replace="~{allocation-comparison :: exposure('comparison-sectors', 'comparison.sectors',
-        ${sectorRows}, ${leftSectorDate}, ${rightSectorDate}, 'factsheet.sectors-as-of')}"></th:block>
+        ${sectorRows}, ${leftSectorDate}, ${rightSectorDate}, 'factsheet.sectors-as-of', false)}"></th:block>
     <section class="panel" aria-labelledby="comparison-sector-concentration"
              th:if="${leftSectorConcentration != null or rightSectorConcentration != null}">
         <h2 id="comparison-sector-concentration" th:text="#{comparison.sector-concentration-title}"></h2>
@@ -189,6 +189,11 @@
                 </tbody>
             </table>
         </th:block>
+        <p class="indicator-description" th:text="#{comparison.allocation-exposure-description}"></p>
+        <th:block th:replace="~{allocation-comparison :: exposure('allocation-geography', 'comparison.geography',
+            ${geographicRows}, ${leftAllocationDate}, ${rightAllocationDate}, 'factsheet.countries-as-of', true)}"></th:block>
+        <th:block th:replace="~{allocation-comparison :: exposure('allocation-sectors', 'comparison.sectors',
+            ${sectorRows}, ${leftSectorDate}, ${rightSectorDate}, 'factsheet.sectors-as-of', true)}"></th:block>
         <h3 id="allocation-example" th:text="#{comparison.allocation-example-title}"></h3>
         <p th:text="#{comparison.allocation-example-split}"></p>
         <ul>

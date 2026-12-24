@@ -1,9 +1,11 @@
-    <section th:fragment="exposure(sectionId, prefix, rows, leftDate, rightDate, dateKey)" class="panel" th:if="${funds != null}" th:aria-labelledby="${sectionId}">
-        <h2 th:id="${sectionId}" th:text="${#messages.msg(prefix + '-title')}">Geographic exposure</h2>
+    <section th:fragment="exposure(sectionId, prefix, rows, leftDate, rightDate, dateKey, showBlend)" th:class="${showBlend ? null : 'panel'}" th:if="${funds != null}" th:aria-labelledby="${sectionId}">
+        <h2 th:unless="${showBlend}" th:id="${sectionId}" th:text="${#messages.msg(prefix + '-title')}">Geographic exposure</h2>
+        <h3 th:if="${showBlend}" th:id="${sectionId}" th:text="${#messages.msg(prefix + '-title')}"></h3>
         <p class="indicator-description" th:if="${rows.isEmpty()}"
            th:text="${#messages.msg(prefix + '-unavailable')}"></p>
         <th:block th:unless="${rows.isEmpty()}">
-            <p class="indicator-description" th:text="${#messages.msg(prefix + '-description')}"></p>
+            <p class="indicator-description" th:unless="${showBlend}"
+               th:text="${#messages.msg(prefix + '-description')}"></p>
             <table class="comparison-table" th:aria-labelledby="${sectionId}">
                 <thead>
                     <tr>
@@ -20,6 +22,7 @@
                                 ? #messages.msg(dateKey, rightDate)
                                 : #messages.msg('factsheet.missing')}"></p>
                         </th>
+                        <th scope="col" th:if="${showBlend}" th:text="#{comparison.allocation-exposure-weight}"></th>
                     </tr>
                 </thead>
                 <tbody>
@@ -27,6 +30,7 @@
                         <th scope="row" th:text="${row.label()}"></th>
                         <td th:text="${row.left() ?: #messages.msg('factsheet.missing')}"></td>
                         <td th:text="${row.right() ?: #messages.msg('factsheet.missing')}"></td>
+                        <td th:if="${showBlend}" th:text="${row.blended() ?: #messages.msg('factsheet.missing')}"></td>
                     </tr>
                 </tbody>
             </table>
