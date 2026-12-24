@@ -70,6 +70,30 @@
         ${geographicRows}, ${leftAllocationDate}, ${rightAllocationDate}, 'factsheet.countries-as-of')}"></th:block>
     <th:block th:replace="~{allocation-comparison :: exposure('comparison-sectors', 'comparison.sectors',
         ${sectorRows}, ${leftSectorDate}, ${rightSectorDate}, 'factsheet.sectors-as-of')}"></th:block>
+    <section class="panel" aria-labelledby="comparison-sector-concentration"
+             th:if="${leftSectorConcentration != null or rightSectorConcentration != null}">
+        <h2 id="comparison-sector-concentration" th:text="#{comparison.sector-concentration-title}"></h2>
+        <p class="indicator-description" th:text="#{comparison.sector-concentration-description}"></p>
+        <table class="comparison-table" aria-labelledby="comparison-sector-concentration">
+            <thead>
+                <tr>
+                    <th scope="col" th:each="fund : ${funds}" th:text="${fund.name()}"></th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td th:each="fund, status : ${funds}"
+                        th:with="concentration=${status.first ? leftSectorConcentration : rightSectorConcentration}">
+                        <th:block th:if="${concentration != null}">
+                            <p th:text="#{comparison.sector-concentration-largest(${concentration.sector()},${concentration.weight()})}"></p>
+                            <p th:text="#{comparison.sector-concentration-top-three(${concentration.topThreeWeight()})}"></p>
+                        </th:block>
+                        <p th:unless="${concentration != null}" th:text="#{comparison.sector-concentration-unavailable}"></p>
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+    </section>
     <section class="panel" th:if="${funds != null}" aria-labelledby="comparison-returns">
         <h2 id="comparison-returns" th:text="#{comparison.returns-title}">Price returns</h2>
         <form class="factsheet-form" method="post" th:action="@{/etfs/compare/listings}"

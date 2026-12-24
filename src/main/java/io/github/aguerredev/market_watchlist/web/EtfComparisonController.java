@@ -64,6 +64,8 @@ public class EtfComparisonController {
             var leftSectors = comparison.left().sectorAllocation().orElse(null);
             var rightSectors = comparison.right().sectorAllocation().orElse(null);
             model.addAttribute("sectorRows", AllocationComparison.sectors(leftSectors, rightSectors, locale));
+            model.addAttribute("leftSectorConcentration", AllocationComparison.sectorConcentration(leftSectors, locale));
+            model.addAttribute("rightSectorConcentration", AllocationComparison.sectorConcentration(rightSectors, locale));
             model.addAttribute("leftSectorDate", leftSectors == null ? null : geographyDates.format(leftSectors.asOf()));
             model.addAttribute("rightSectorDate", rightSectors == null ? null : geographyDates.format(rightSectors.asOf()));
             model.addAttribute("leftSeries", comparison.leftSeries());
