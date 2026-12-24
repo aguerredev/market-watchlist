@@ -143,9 +143,7 @@ public class VanguardFactsheetReader implements EtfFactsheetReader {
             return Optional.empty();
         }
 
-        var positiveCountries = countries.stream().filter(country -> country.weight().signum() > 0).toList();
-        return positiveCountries.isEmpty() ? Optional.empty()
-                : Optional.of(new CountryAllocation(snapshot.asOf(), positiveCountries));
+        return countries.isEmpty() ? Optional.empty() : Optional.of(new CountryAllocation(snapshot.asOf(), countries));
     }
 
     private static Optional<PortfolioTable> portfolioTable(Document document, String english, String german) {

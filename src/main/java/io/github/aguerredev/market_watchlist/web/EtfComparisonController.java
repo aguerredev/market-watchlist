@@ -55,6 +55,12 @@ public class EtfComparisonController {
             format.setMaximumFractionDigits(CHARGE_DECIMAL_PLACES);
             model.addAttribute("funds", List.of(FundColumn.of(comparison.left(), format),
                     FundColumn.of(comparison.right(), format)));
+            var leftAllocation = comparison.left().countryAllocation().orElse(null);
+            var rightAllocation = comparison.right().countryAllocation().orElse(null);
+            var geographyDates = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale);
+            model.addAttribute("geographicRows", GeographicComparison.rows(leftAllocation, rightAllocation, locale));
+            model.addAttribute("leftAllocationDate", leftAllocation == null ? null : geographyDates.format(leftAllocation.asOf()));
+            model.addAttribute("rightAllocationDate", rightAllocation == null ? null : geographyDates.format(rightAllocation.asOf()));
             model.addAttribute("leftSeries", comparison.leftSeries());
             model.addAttribute("rightSeries", comparison.rightSeries());
             model.addAttribute("leftSelection", comparison.leftSelection());

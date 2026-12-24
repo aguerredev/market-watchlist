@@ -142,7 +142,7 @@ public class ISharesFactsheetReader implements EtfFactsheetReader {
                     if (weight.compareTo(BigDecimal.ONE) > 0) {
                         return Optional.empty();
                     }
-                    if (weight.signum() > 0) {
+                    if (weight.signum() >= 0) {
                         countries.add(new CountryWeight(name, weight));
                     }
                 }
