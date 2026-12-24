@@ -387,7 +387,9 @@ class EtfFactsheetControllerTest {
                 Jsoup.parse(page).select("#right-listing option").eachText());
         mvc.perform(post(path + "/listings").session(session).param("left", "0").param("right", "1"))
                 .andExpect(redirectedUrl(path));
-        mvc.perform(get(path).session(session)).andExpect(content().string(containsString("+5.00%")));
+        var selectedPage = mvc.perform(get(path).session(session))
+                .andExpect(content().string(containsString("+5.00%")))
+                .andReturn().getResponse().getContentAsString();
 
         mvc.perform(get(path).session(session).param("lang", "es-ES"))
                 .andExpect(status().isOk())
@@ -403,7 +405,7 @@ class EtfFactsheetControllerTest {
                 .andExpect(content().string(containsString("Both URLs must be supported ETF product pages.")));
         verify(reader).read(SOURCE.toString());
 
-        var shareLink = Jsoup.parse(page).selectFirst("#comparison-share-link");
+        var shareLink = Jsoup.parse(selectedPage).selectFirst("#comparison-share-link");
         assertNotNull(shareLink);
         var shared = mvc.perform(get(URI.create(shareLink.attr("href"))))
                 .andExpect(redirectedUrl(path)).andReturn();
@@ -413,6 +415,18 @@ class EtfFactsheetControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("First fund")))
                 .andExpect(content().string(containsString("Second fund")))
+                .andExpect(content().string(containsString("+5.00%")));
+
+        var legacy = mvc.perform(get(path).param("leftUrl", SOURCE.toString()).param("rightUrl", right.toString()))
+                .andExpect(redirectedUrl(path)).andReturn();
+        mvc.perform(get(path).session((MockHttpSession) legacy.getRequest().getSession(false)))
+                .andExpect(content().string(containsString("-10.00%")));
+
+        var unavailable = mvc.perform(get(path).param("leftUrl", SOURCE.toString())
+                        .param("rightUrl", right.toString()).param("rightListing", "MISSING.XETRA"))
+                .andExpect(redirectedUrl(path)).andReturn();
+        mvc.perform(get(path).session((MockHttpSession) unavailable.getRequest().getSession(false)))
+                .andExpect(content().string(containsString("A listing from the shared link is unavailable here.")))
                 .andExpect(content().string(containsString("-10.00%")));
     }
 
