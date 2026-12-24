@@ -71,6 +71,14 @@ method, and base currency. Unavailable fields are marked in each column,
 and the fund names link to the original issuer pages. The comparison works
 without PostgreSQL or an EODHD token.
 
+The price-return table uses issuer history when available, or matching listings
+with saved closes in PostgreSQL. If several are available, choose the
+listings to compare in the price-return section. Both series must use the
+same trading currency. Returns for 1 month, 3 months, and 1 year use the
+latest shared closing date and the last shared close on or before each
+period's start. Cash distributions are excluded. The comparison makes no
+EODHD requests.
+
 ## Analyze a quote from a URL
 
 The analysis opens with the selected quote, latest close, and price chart.

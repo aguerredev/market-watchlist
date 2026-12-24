@@ -2,12 +2,16 @@ package io.github.aguerredev.market_watchlist.web;
 
 import java.io.IOException;
 import java.text.NumberFormat;
+import java.time.format.DateTimeFormatter;
+import java.time.format.FormatStyle;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 
 import io.github.aguerredev.market_watchlist.factsheets.EtfFactsheet;
 import io.github.aguerredev.market_watchlist.factsheets.EtfFactsheetReader;
+import io.github.aguerredev.market_watchlist.quotes.ExternalQuoteHistory;
+import io.github.aguerredev.market_watchlist.quotes.ExternalQuoteReader;
 import jakarta.servlet.http.HttpSession;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -27,8 +31,14 @@ public class EtfComparisonController {
     private static final int CHARGE_DECIMAL_PLACES = 4;
     private final List<EtfFactsheetReader> readers;
 
-    public EtfComparisonController(List<EtfFactsheetReader> readers) {
+    private final List<ExternalQuoteReader> quoteReaders;
+    private final SavedEtfQuotes savedQuotes;
+
+    public EtfComparisonController(List<EtfFactsheetReader> readers, List<ExternalQuoteReader> quoteReaders,
+            SavedEtfQuotes savedQuotes) {
         this.readers = List.copyOf(readers);
+        this.quoteReaders = List.copyOf(quoteReaders);
+        this.savedQuotes = savedQuotes;
     }
 
     @GetMapping(PATH)
@@ -39,6 +49,24 @@ public class EtfComparisonController {
             format.setMaximumFractionDigits(CHARGE_DECIMAL_PLACES);
             model.addAttribute("funds", List.of(FundColumn.of(comparison.left(), format),
                     FundColumn.of(comparison.right(), format)));
+            model.addAttribute("leftSeries", comparison.leftSeries());
+            model.addAttribute("rightSeries", comparison.rightSeries());
+            model.addAttribute("leftSelection", comparison.leftSelection());
+            model.addAttribute("rightSelection", comparison.rightSelection());
+            var returns = comparison.returns();
+            model.addAttribute("returnsUnavailable", returns.unavailableKey());
+            if (returns.endDate() != null) {
+                var dateFormat = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale);
+                var returnFormat = PriceHistoryView.percentFormat(locale);
+                model.addAttribute("returnCurrency", returns.currency());
+                model.addAttribute("returnEndDate", dateFormat.format(returns.endDate()));
+                model.addAttribute("returnRows", returns.periods().stream().map(period ->
+                        period.startDate() == null ? new ReturnRow(period.key(), null, null, null)
+                                : new ReturnRow(period.key(), dateFormat.format(period.startDate()),
+                                        PriceHistoryView.formatSignedPercent(period.leftReturn(), returnFormat),
+                                        PriceHistoryView.formatSignedPercent(period.rightReturn(), returnFormat)))
+                        .toList());
+            }
         }
         return "etf-comparison";
     }
@@ -57,7 +85,10 @@ public class EtfComparisonController {
                 var leftFund = left.orElseThrow().read(leftUrl);
                 var rightFund = leftUrl.strip().equals(rightUrl.strip())
                         ? leftFund : right.orElseThrow().read(rightUrl);
-                session.setAttribute(ATTRIBUTE, new Comparison(leftFund, rightFund));
+                var leftSeries = histories(leftFund);
+                var rightSeries = leftFund == rightFund ? leftSeries : histories(rightFund);
+                session.setAttribute(ATTRIBUTE, new Comparison(leftFund, rightFund, leftSeries, rightSeries,
+                        0, matchingCurrencyIndex(leftSeries, rightSeries)));
                 return REDIRECT;
             } catch (IOException exception) {
                 redirect.addFlashAttribute("comparisonError", "comparison.unavailable");
@@ -74,7 +105,58 @@ public class EtfComparisonController {
                 : readers.stream().filter(reader -> reader.supports(url)).findFirst();
     }
 
-    private record Comparison(EtfFactsheet left, EtfFactsheet right) {}
+    @PostMapping(PATH + "/listings")
+    public String selectListings(@RequestParam int left, @RequestParam int right,
+            @SessionAttribute(name = ATTRIBUTE, required = false) Comparison current,
+            HttpSession session) {
+        if (current != null && left >= 0 && left < current.leftSeries().size()
+                && right >= 0 && right < current.rightSeries().size()) {
+            session.setAttribute(ATTRIBUTE, new Comparison(current.left(), current.right(),
+                    current.leftSeries(), current.rightSeries(), left, right));
+        }
+        return REDIRECT;
+    }
+
+    private List<Series> histories(EtfFactsheet fund) {
+        var reader = quoteReaders.stream().filter(candidate -> candidate.supports(fund.source().toString())).findFirst();
+        if (reader.isPresent()) {
+            try {
+                return reader.orElseThrow().read(fund.source().toString())
+                        .map(history -> List.of(new Series(null, history))).orElseGet(List::of);
+            } catch (IOException exception) {
+                return List.of();
+            }
+        }
+
+        return savedQuotes.listingsWithHistory(fund, null).stream()
+                .flatMap(listing -> savedQuotes.history(fund, listing)
+                        .map(history -> new Series(listing.providerSymbol(), history)).stream())
+                .toList();
+    }
+
+    private static int matchingCurrencyIndex(List<Series> left, List<Series> right) {
+        if (!left.isEmpty()) {
+            for (int index = 0; index < right.size(); index++) {
+                if (right.get(index).history().currency().equals(left.getFirst().history().currency())) {
+                    return index;
+                }
+            }
+        }
+        return 0;
+    }
+
+    public record Series(String symbol, ExternalQuoteHistory history) {}
+
+    private record Comparison(EtfFactsheet left, EtfFactsheet right, List<Series> leftSeries,
+            List<Series> rightSeries, int leftSelection, int rightSelection) {
+        EtfReturnComparison returns() {
+            return EtfReturnComparison.calculate(
+                    leftSeries.isEmpty() ? null : leftSeries.get(leftSelection).history(),
+                    rightSeries.isEmpty() ? null : rightSeries.get(rightSelection).history());
+        }
+    }
+
+    public record ReturnRow(String key, String startDate, String left, String right) {}
 
     public record FundColumn(String name, String source, String benchmark, String charge,
             String distributionKey, String replicationKey, String baseCurrency) {
