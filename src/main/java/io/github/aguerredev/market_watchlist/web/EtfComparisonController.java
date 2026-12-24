@@ -44,7 +44,12 @@ public class EtfComparisonController {
 
     @GetMapping(PATH)
     public String show(@SessionAttribute(name = ATTRIBUTE, required = false) Comparison comparison,
-            Model model, Locale locale) {
+            @RequestParam(required = false) String leftUrl, Model model, Locale locale) {
+        if (leftUrl != null && readerFor(leftUrl).isPresent()) {
+            model.addAttribute("leftInput", leftUrl.strip());
+            model.addAttribute("comparisonPrefill", leftUrl.strip());
+            return "etf-comparison";
+        }
         if (comparison != null) {
             var format = NumberFormat.getPercentInstance(locale);
             format.setMaximumFractionDigits(CHARGE_DECIMAL_PLACES);

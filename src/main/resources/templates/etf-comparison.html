@@ -22,6 +22,7 @@
                 <label for="right-url">
                     <span th:text="#{comparison.right}">Second ETF URL</span>
                     <input id="right-url" name="rightUrl" type="url" maxlength="2048" required
+                           th:autofocus="${comparisonPrefill != null}"
                            th:value="${funds != null ? funds[1].source() : rightInput}">
                 </label>
             </div>
