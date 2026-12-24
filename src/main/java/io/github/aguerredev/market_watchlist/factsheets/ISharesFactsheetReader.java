@@ -181,9 +181,7 @@ public class ISharesFactsheetReader implements EtfFactsheetReader {
             if (weight.compareTo(BigDecimal.ONE) > 0) {
                 return Optional.empty();
             }
-            if (weight.signum() > 0) {
-                sectors.add(new SectorWeight(name, weight));
-            }
+            sectors.add(new SectorWeight(name, weight));
         }
 
         if (sectors.isEmpty()) {

@@ -61,7 +61,7 @@ public class EtfFactsheetController {
                 var countries = allocation.countries().stream()
                         .filter(country -> country.weight().signum() > 0)
                         .sorted(Comparator.comparing(EtfFactsheet.CountryWeight::weight).reversed())
-                        .limit(GeographicComparison.DISPLAY_LIMIT)
+                        .limit(AllocationComparison.DISPLAY_LIMIT)
                         .map(country -> new DisplayWeight(country.country(), weightFormat.format(country.weight())))
                         .toList();
                 model.addAttribute("countryWeights", countries);
@@ -69,6 +69,7 @@ public class EtfFactsheetController {
             });
             factsheet.sectorAllocation().ifPresent(allocation -> {
                 var sectors = allocation.sectors().stream()
+                        .filter(sector -> sector.weight().signum() > 0)
                         .sorted(Comparator.comparing(EtfFactsheet.SectorWeight::weight).reversed())
                         .limit(DISPLAYED_ALLOCATION_WEIGHTS)
                         .map(sector -> new DisplayWeight(sector.sector(), weightFormat.format(sector.weight())))

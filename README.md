@@ -77,7 +77,8 @@ without PostgreSQL or an EODHD token.
 
 Geographic exposure combines up to five leading countries per fund and
 shows each issuer's snapshot date. A missing value means the country was
-not reported separately. An explicit zero remains visible.
+not reported separately. An explicit zero remains visible. Sector exposure
+uses the same rules for the largest sectors and retains their published labels.
 
 The price-return table uses issuer history when available, or matching listings
 with saved closes in PostgreSQL. If several are available, choose the
