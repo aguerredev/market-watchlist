@@ -310,7 +310,7 @@ class EtfFactsheetControllerTest {
         when(reader.read(SOURCE.toString())).thenReturn(comparisonFund(SOURCE, "First fund", Optional.of("S&P 500")));
         when(isharesReader.supports(right.toString())).thenReturn(true);
         when(isharesReader.read(right.toString())).thenReturn(new EtfFactsheet(
-                right, "Second fund", "IE00B4L5Y983", Optional.empty(), Optional.empty(),
+                right, "Second fund", "IE00B4L5Y983", Optional.empty(), Optional.of(new BigDecimal("0.0007")),
                 Distribution.ACCUMULATING, EtfFactsheet.Replication.PHYSICAL, Optional.empty(), List.of(),
                 EtfFactsheet.CurrencyHedge.UNKNOWN, Optional.empty(),
                 Optional.of(new EtfFactsheet.CountryAllocation(LocalDate.of(2026, 12, 22), List.of(
@@ -354,6 +354,10 @@ class EtfFactsheetControllerTest {
         assertEquals(List.of("First fund", "Second fund"), table.select("thead a").eachText());
         assertEquals(List.of("S&P 500", "Unavailable"), table.select("tbody tr").first().select("td").eachText());
         assertEquals(5, table.select("tbody tr").size());
+        var costs = Jsoup.parse(page).selectFirst("section[aria-labelledby=comparison-ongoing-costs]");
+        assertNotNull(costs);
+        assertEquals("Second fund costs about 1.30 less per year in ongoing charges for every 1,000 invested.",
+                costs.selectFirst("p").text());
         var geo = Jsoup.parse(page).selectFirst("table[aria-labelledby=comparison-geography]");
         assertNotNull(geo);
         assertEquals(List.of("United States 100% 72.82%", "Japan 0% 5.64%", "Canada Unavailable 3.1%"),

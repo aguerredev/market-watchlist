@@ -31,6 +31,7 @@ public class EtfComparisonController {
     private static final String ATTRIBUTE = "etfComparison";
     private static final int MAX_URL_LENGTH = 2_048;
     private static final int CHARGE_DECIMAL_PLACES = 4;
+    private static final int COST_COMPARISON_INVESTMENT = 1_000;
     private final List<EtfFactsheetReader> readers;
 
     private final List<ExternalQuoteReader> quoteReaders;
@@ -63,6 +64,7 @@ public class EtfComparisonController {
             format.setMaximumFractionDigits(CHARGE_DECIMAL_PLACES);
             model.addAttribute("funds", List.of(FundColumn.of(comparison.left(), format),
                     FundColumn.of(comparison.right(), format)));
+            model.addAttribute("ongoingCostDifference", ongoingCostDifference(comparison, locale));
             var leftAllocation = comparison.left().countryAllocation().orElse(null);
             var rightAllocation = comparison.right().countryAllocation().orElse(null);
             var geographyDates = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale);
@@ -154,6 +156,28 @@ public class EtfComparisonController {
         redirect.addFlashAttribute("rightInput", rightUrl.substring(0, Math.min(MAX_URL_LENGTH, rightUrl.length())));
         return REDIRECT;
     }
+
+    private static OngoingCostDifference ongoingCostDifference(Comparison comparison, Locale locale) {
+        var leftCharge = comparison.left().ongoingCharge();
+        var rightCharge = comparison.right().ongoingCharge();
+        if (leftCharge.isEmpty() || rightCharge.isEmpty()) {
+            return null;
+        }
+        var rateDifference = leftCharge.orElseThrow().subtract(rightCharge.orElseThrow());
+        var amount = rateDifference.abs().multiply(BigDecimal.valueOf(COST_COMPARISON_INVESTMENT));
+        var format = NumberFormat.getNumberInstance(locale);
+        format.setMinimumFractionDigits(2);
+        format.setMaximumFractionDigits(CHARGE_DECIMAL_PLACES);
+        var lowerCostFund = switch (rateDifference.signum()) {
+            case -1 -> comparison.left().name();
+            case 1 -> comparison.right().name();
+            default -> null;
+        };
+        return new OngoingCostDifference(lowerCostFund, format.format(amount),
+                NumberFormat.getIntegerInstance(locale).format(COST_COMPARISON_INVESTMENT));
+    }
+
+    public record OngoingCostDifference(String lowerCostFund, String amount, String investment) {}
 
     private Optional<EtfFactsheetReader> readerFor(String url) {
         return url.length() > MAX_URL_LENGTH ? Optional.empty()

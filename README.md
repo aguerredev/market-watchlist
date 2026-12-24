@@ -82,6 +82,10 @@ If a requested listing is unavailable, the page shows a message and uses the
 default selection for that fund when possible. Links without listing symbols
 use the default selections.
 
+The ongoing-cost comparison estimates the annual difference in published
+OCF/TER per 1,000 invested in the same currency. It assumes the investment
+value stays constant and excludes brokerage fees, bid-ask spreads, and taxes.
+
 Geographic exposure combines up to five leading countries per fund and
 shows each issuer's snapshot date. A missing value means the country was
 not reported separately. An explicit zero remains visible. Sector exposure
