@@ -97,6 +97,25 @@
         <th:block th:if="${returnRows != null}">
             <p class="indicator-description" th:text="#{comparison.returns-description}"></p>
             <p class="indicator-meta" th:text="#{comparison.returns-end(${returnEndDate}, ${returnCurrency})}"></p>
+            <div class="comparison-chart" th:if="${comparisonChartRanges != null}">
+                <p id="comparison-chart-description" class="indicator-description"
+                   th:text="#{comparison.chart-description}"></p>
+                <div id="comparison-chart-controls" class="chart-ranges" role="group"
+                     th:aria-label="#{home.chart-range-label}" hidden>
+                    <button th:each="range, iteration : ${comparisonChartRanges}" type="button"
+                            th:attr="data-start=${range.startIndex()}, aria-pressed=${iteration.last}"
+                            th:text="${#messages.msg('home.chart-range-' + range.key())}"></button>
+                </div>
+                <ul class="comparison-chart-legend" id="comparison-chart-legend" hidden>
+                    <li th:text="${funds[0].name()}"></li>
+                    <li th:text="${funds[1].name()}"></li>
+                </ul>
+                <div id="comparison-chart-frame" class="chart-frame" hidden>
+                    <canvas id="comparison-chart" role="img" aria-labelledby="comparison-returns"
+                            aria-describedby="comparison-chart-description"></canvas>
+                </div>
+                <p id="comparison-chart-unavailable" class="empty-note" th:text="#{home.chart-unavailable}"></p>
+            </div>
             <table class="comparison-table" aria-labelledby="comparison-returns">
                 <thead>
                     <tr>
@@ -121,5 +140,65 @@
         </th:block>
     </section>
 </main>
+<th:block th:if="${comparisonChartRanges != null}">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.5.1/dist/chart.umd.min.js"></script>
+    <script th:inline="javascript">
+        if (typeof Chart === 'function') {
+            const dates = /*[[${comparisonChartDates}]]*/ [];
+            const leftCloses = /*[[${comparisonChartLeft}]]*/ [];
+            const rightCloses = /*[[${comparisonChartRight}]]*/ [];
+            const series = [leftCloses, rightCloses];
+            const controls = document.getElementById('comparison-chart-controls');
+            const buttons = Array.from(controls.querySelectorAll('button'));
+            const legend = document.getElementById('comparison-chart-legend');
+            const labels = Array.from(legend.children, (item) => item.textContent);
+            const colors = ['#08756e', '#5446a5'];
+            const base = 100;
+            const initial = buttons.find((button) => button.getAttribute('aria-pressed') === 'true');
+
+            function chartData(button) {
+                const start = Number(button.dataset.start);
+                return {
+                    labels: dates.slice(start),
+                    datasets: series.map((closes, index) => ({
+                        label: labels[index],
+                        data: closes.slice(start).map((close) => base * (close / closes[start])),
+                        borderColor: colors[index],
+                        borderDash: index === 1 ? [6, 4] : [],
+                        borderWidth: 2,
+                        pointRadius: 0,
+                        pointHoverRadius: 5
+                    }))
+                };
+            }
+
+            document.getElementById('comparison-chart-frame').hidden = false;
+            const chart = new Chart(document.getElementById('comparison-chart'), {
+                type: 'line',
+                data: chartData(initial),
+                options: {
+                    locale: document.documentElement.lang,
+                    animation: false,
+                    maintainAspectRatio: false,
+                    interaction: { mode: 'index', intersect: false },
+                    plugins: { legend: { display: false } },
+                    scales: { x: { ticks: { maxTicksLimit: 5, maxRotation: 0 } } }
+                }
+            });
+            for (const button of buttons) {
+                button.addEventListener('click', () => {
+                    chart.data = chartData(button);
+                    chart.setActiveElements([]);
+                    chart.tooltip?.setActiveElements([], { x: 0, y: 0 });
+                    chart.update();
+                    buttons.forEach((range) => range.setAttribute('aria-pressed', String(range === button)));
+                });
+            }
+            controls.hidden = false;
+            legend.hidden = false;
+            document.getElementById('comparison-chart-unavailable').hidden = true;
+        }
+    </script>
+</th:block>
 </body>
 </html>

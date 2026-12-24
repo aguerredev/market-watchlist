@@ -9,7 +9,8 @@ import io.github.aguerredev.market_watchlist.quotes.ClosingPrice;
 import io.github.aguerredev.market_watchlist.quotes.DailyChange;
 import io.github.aguerredev.market_watchlist.quotes.ExternalQuoteHistory;
 
-record EtfReturnComparison(String currency, LocalDate endDate, List<Period> periods, String unavailableKey) {
+record EtfReturnComparison(String currency, LocalDate endDate, List<Period> periods,
+        List<SharedClose> closes, String unavailableKey) {
 
     static EtfReturnComparison calculate(ExternalQuoteHistory left, ExternalQuoteHistory right) {
         if (left == null || right == null) {
@@ -34,11 +35,14 @@ record EtfReturnComparison(String currency, LocalDate endDate, List<Period> peri
                             DailyChange.calculate(leftPrices.get(start), leftPrices.get(end)),
                             DailyChange.calculate(rightPrices.get(start), rightPrices.get(end)));
         }).toList();
-        return new EtfReturnComparison(left.currency().getCurrencyCode(), end, periods, null);
+        var closes = leftPrices.entrySet().stream()
+                .map(entry -> new SharedClose(entry.getKey(), entry.getValue(), rightPrices.get(entry.getKey())))
+                .toList();
+        return new EtfReturnComparison(left.currency().getCurrencyCode(), end, periods, closes, null);
     }
 
     private static EtfReturnComparison unavailable(String key) {
-        return new EtfReturnComparison(null, null, List.of(), key);
+        return new EtfReturnComparison(null, null, List.of(), List.of(), key);
     }
 
     private static TreeMap<LocalDate, BigDecimal> pricesByDate(List<ClosingPrice> closes) {
@@ -46,6 +50,8 @@ record EtfReturnComparison(String currency, LocalDate endDate, List<Period> peri
         closes.forEach(close -> prices.put(close.date(), close.price()));
         return prices;
     }
+
+    record SharedClose(LocalDate date, BigDecimal left, BigDecimal right) {}
 
     record Period(String key, LocalDate startDate, BigDecimal leftReturn, BigDecimal rightReturn) {}
 }
