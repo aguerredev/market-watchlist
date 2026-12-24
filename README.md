@@ -96,6 +96,12 @@ of its three largest sectors. The summaries appear side by side, with a
 message when a fund has insufficient published sector data. This helps
 explain how much of each fund is exposed to a few industries.
 
+Shared top holdings compares up to ten of the largest published positions
+per fund and shows the weights, counts, and snapshot dates. It matches unique
+names after normalizing case, whitespace, and common company suffixes. The
+table covers only the positions reviewed. It uses dated positions published
+on supported product pages or through the public data used by their holdings tables.
+
 The price-return table uses issuer history when available, or matching listings
 with saved closes in PostgreSQL. If several are available, choose the
 listings to compare in the price-return section. Both series must use the

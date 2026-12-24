@@ -4,6 +4,7 @@ import java.math.BigDecimal;
 import java.net.URI;
 import java.time.LocalDate;
 import java.text.Normalizer;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
@@ -20,7 +21,7 @@ public record EtfFactsheet(
         Optional<String> baseCurrency,
         List<String> tradingCurrencies,
         CurrencyHedge currencyHedge,
-        Optional<HoldingsConcentration> holdingsConcentration,
+        Optional<HoldingsSnapshot> holdings,
         Optional<CountryAllocation> countryAllocation,
         Optional<SectorAllocation> sectorAllocation,
         List<Listing> listings) {
@@ -48,6 +49,26 @@ public record EtfFactsheet(
                         .strip()
                         .toLowerCase(Locale.ROOT))
                 .orElse("");
+    }
+
+    public Optional<HoldingsConcentration> holdingsConcentration() {
+        return holdings.flatMap(snapshot -> {
+            var weight = snapshot.positions().stream().map(Holding::weight).reduce(BigDecimal.ZERO, BigDecimal::add);
+            return weight.signum() > 0 && weight.compareTo(BigDecimal.ONE) <= 0
+                    ? Optional.of(new HoldingsConcentration(snapshot.positions().size(), weight, snapshot.asOf()))
+                    : Optional.empty();
+        });
+    }
+
+    public record Holding(String name, BigDecimal weight) {}
+
+    public record HoldingsSnapshot(LocalDate asOf, List<Holding> positions) {
+        private static final int POSITION_LIMIT = 10;
+
+        public HoldingsSnapshot {
+            positions = positions.stream().filter(position -> position.weight().signum() > 0)
+                    .sorted(Comparator.comparing(Holding::weight).reversed()).limit(POSITION_LIMIT).toList();
+        }
     }
 
     public record HoldingsConcentration(int positionCount, BigDecimal weight, LocalDate asOf) {}

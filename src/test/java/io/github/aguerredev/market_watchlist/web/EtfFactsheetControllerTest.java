@@ -74,8 +74,13 @@ class EtfFactsheetControllerTest {
                 SOURCE, "Vanguard ETF", "IE00BFMXXD54", Optional.of("S&P 500 Net Total Return"),
                 Optional.of(new BigDecimal("0.0007")), Distribution.ACCUMULATING,
                 EtfFactsheet.Replication.PHYSICAL, Optional.of("USD"), List.of("EUR", "USD"),
-                EtfFactsheet.CurrencyHedge.UNKNOWN, Optional.of(new EtfFactsheet.HoldingsConcentration(
-                        5, new BigDecimal("0.357"), LocalDate.of(2026, 11, 30))),
+                EtfFactsheet.CurrencyHedge.UNKNOWN, Optional.of(new EtfFactsheet.HoldingsSnapshot(
+                        LocalDate.of(2026, 11, 30), List.of(
+                        new EtfFactsheet.Holding("First", new BigDecimal("0.12")),
+                        new EtfFactsheet.Holding("Second", new BigDecimal("0.10")),
+                        new EtfFactsheet.Holding("Third", new BigDecimal("0.07")),
+                        new EtfFactsheet.Holding("Fourth", new BigDecimal("0.04")),
+                        new EtfFactsheet.Holding("Fifth", new BigDecimal("0.027"))))),
                 Optional.of(new EtfFactsheet.CountryAllocation(LocalDate.of(2026, 10, 30),
                         List.of(new EtfFactsheet.CountryWeight("United States", new BigDecimal("0.805"))))),
                 Optional.of(new EtfFactsheet.SectorAllocation(LocalDate.of(2026, 11, 28), List.of(
@@ -312,7 +317,10 @@ class EtfFactsheetControllerTest {
         when(isharesReader.read(right.toString())).thenReturn(new EtfFactsheet(
                 right, "Second fund", "IE00B4L5Y983", Optional.empty(), Optional.of(new BigDecimal("0.0007")),
                 Distribution.ACCUMULATING, EtfFactsheet.Replication.PHYSICAL, Optional.empty(), List.of(),
-                EtfFactsheet.CurrencyHedge.UNKNOWN, Optional.empty(),
+                EtfFactsheet.CurrencyHedge.UNKNOWN,
+                Optional.of(new EtfFactsheet.HoldingsSnapshot(LocalDate.of(2026, 12, 21), List.of(
+                        new EtfFactsheet.Holding("EXAMPLE CORP", new BigDecimal("0.03")),
+                        new EtfFactsheet.Holding("Separate Class B", new BigDecimal("0.02"))))),
                 Optional.of(new EtfFactsheet.CountryAllocation(LocalDate.of(2026, 12, 22), List.of(
                         new EtfFactsheet.CountryWeight("United States", new BigDecimal("0.7282")),
                         new EtfFactsheet.CountryWeight("Japan", new BigDecimal("0.0564")),
@@ -378,6 +386,11 @@ class EtfFactsheetControllerTest {
                         "Largest sector: Information Technology (28.11%).",
                         "The three largest sectors make up 54.56% of the fund."),
                 concentration.select("td p").eachText());
+        var holdings = Jsoup.parse(page).selectFirst("table[aria-labelledby=comparison-holdings]");
+        assertNotNull(holdings);
+        assertEquals(List.of("Example 6% 3%"), holdings.select("tbody tr").eachText());
+        assertEquals(List.of("2 holdings checked as of Nov 30, 2026.", "2 holdings checked as of Dec 21, 2026."),
+                holdings.select("thead .indicator-meta").eachText());
         var returnRows = Jsoup.parse(page).select("table[aria-labelledby=comparison-returns] tbody tr");
         assertEquals(3, returnRows.size());
         assertEquals(List.of("+10.00%", "-10.00%"), returnRows.first().select(".comparison-price-return").eachText());
@@ -437,7 +450,10 @@ class EtfFactsheetControllerTest {
     private static EtfFactsheet comparisonFund(URI source, String name, Optional<String> benchmark) {
         return new EtfFactsheet(source, name, "IE00B4L5Y983", benchmark, Optional.of(new BigDecimal("0.002")),
                 Distribution.ACCUMULATING, EtfFactsheet.Replication.PHYSICAL, Optional.of("USD"), List.of(),
-                EtfFactsheet.CurrencyHedge.UNKNOWN, Optional.empty(),
+                EtfFactsheet.CurrencyHedge.UNKNOWN,
+                Optional.of(new EtfFactsheet.HoldingsSnapshot(LocalDate.of(2026, 11, 30), List.of(
+                        new EtfFactsheet.Holding("Example", new BigDecimal("0.06")),
+                        new EtfFactsheet.Holding("Separate Class A", new BigDecimal("0.02"))))),
                 Optional.of(new EtfFactsheet.CountryAllocation(LocalDate.of(2026, 11, 30), List.of(
                         new EtfFactsheet.CountryWeight("Vereinigte Staaten von Amerika", BigDecimal.ONE),
                         new EtfFactsheet.CountryWeight("Japan", BigDecimal.ZERO)))),

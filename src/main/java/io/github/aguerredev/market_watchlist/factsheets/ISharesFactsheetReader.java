@@ -3,6 +3,7 @@ package io.github.aguerredev.market_watchlist.factsheets;
 import java.io.IOException;
 import java.math.BigDecimal;
 import java.net.URI;
+import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
@@ -18,6 +19,8 @@ import io.github.aguerredev.market_watchlist.factsheets.EtfFactsheet.CountryAllo
 import io.github.aguerredev.market_watchlist.factsheets.EtfFactsheet.CountryWeight;
 import io.github.aguerredev.market_watchlist.factsheets.EtfFactsheet.CurrencyHedge;
 import io.github.aguerredev.market_watchlist.factsheets.EtfFactsheet.Distribution;
+import io.github.aguerredev.market_watchlist.factsheets.EtfFactsheet.Holding;
+import io.github.aguerredev.market_watchlist.factsheets.EtfFactsheet.HoldingsSnapshot;
 import io.github.aguerredev.market_watchlist.factsheets.EtfFactsheet.Listing;
 import io.github.aguerredev.market_watchlist.factsheets.EtfFactsheet.Replication;
 import io.github.aguerredev.market_watchlist.factsheets.EtfFactsheet.SectorAllocation;
@@ -36,7 +39,13 @@ public class ISharesFactsheetReader implements EtfFactsheetReader {
 
     private static final String HOST = "www.ishares.com";
     private static final Pattern PRODUCT_PATH = Pattern.compile(
-            "/uk/individual/en/products/[0-9]{1,10}/[A-Za-z0-9-]{1,160}/?");
+            "/uk/individual/en/products/([0-9]{1,10})/[A-Za-z0-9-]{1,160}/?");
+    private static final String HOLDINGS_ENDPOINT = "https://" + HOST
+            + "/varnish-api/uk-retail01-product-data/product-data/api/v2/get-product-data"
+            + "?appSubType=ISHARES&appType=PRODUCT_PAGE&component=holdings.all&locale=en_GB"
+            + "&targetSite=ishares-uk&userType=individual&excludeContent=true&includeConfig=true";
+    private static final Pattern SNAPSHOT_DATE = Pattern.compile("[0-9]{8}");
+    private static final int MAX_HOLDINGS_BYTES = 2_000_000;
     private static final Pattern ISIN = Pattern.compile("[A-Z]{2}[A-Z0-9]{9}[0-9]");
     private static final Pattern CURRENCY = Pattern.compile("[A-Z]{3}");
     private static final Pattern TER = Pattern.compile("([0-9]+(?:\\.[0-9]+)?)\\s*%?");
@@ -63,7 +72,8 @@ public class ISharesFactsheetReader implements EtfFactsheetReader {
     @Override
     public EtfFactsheet read(String url) throws IOException {
         var source = supportedSource(url);
-        return parse(source, ProductPageHttp.fetch(source, MAX_HTML_BYTES));
+        var document = ProductPageHttp.fetch(source, MAX_HTML_BYTES);
+        return parse(source, document, readHoldings(source, document));
     }
 
     static URI supportedSource(String url) {
@@ -80,7 +90,97 @@ public class ISharesFactsheetReader implements EtfFactsheetReader {
         return URI.create("https://" + HOST + source.getRawPath());
     }
 
+    private static Optional<HoldingsSnapshot> readHoldings(URI source, Document document) {
+        try {
+            var url = holdingsRequest(source, document);
+            if (url.isEmpty()) {
+                return Optional.empty();
+            }
+            var connection = ProductPageHttp.openConnection(url.orElseThrow());
+            connection.setRequestProperty("Accept", "application/json");
+            connection.setRequestProperty("x-application-id", "pp-ui-csr");
+            try (var stream = connection.getInputStream()) {
+                var bytes = stream.readNBytes(MAX_HOLDINGS_BYTES + 1);
+                return bytes.length > MAX_HOLDINGS_BYTES ? Optional.empty()
+                        : parseHoldings(new String(bytes, StandardCharsets.UTF_8));
+            } finally {
+                connection.disconnect();
+            }
+        } catch (IOException exception) {
+            return Optional.empty();
+        }
+    }
+
+    static Optional<URI> holdingsRequest(URI source, Document document) {
+        var product = PRODUCT_PATH.matcher(source.getRawPath());
+        if (!product.matches()) {
+            return Optional.empty();
+        }
+        for (var component : document.select("walrus-render-on-client[componentkey=HoldingsTable]")) {
+            try {
+                var props = JSON.readTree(component.attr("componentprops"));
+                if (props == null || !"holdings".equals(props.path("componentId").asString())
+                        || !product.group(1).equals(props.path("context").path("productId").asString())) {
+                    continue;
+                }
+                var date = props.path("initAsOfDates").path("all").asString();
+                if (SNAPSHOT_DATE.matcher(date).matches()) {
+                    LocalDate.parse(date, DateTimeFormatter.BASIC_ISO_DATE);
+                    return Optional.of(URI.create(HOLDINGS_ENDPOINT + "&portfolioId=" + product.group(1)
+                            + "&asOfDate=" + date));
+                }
+            } catch (JacksonException | DateTimeParseException exception) {
+                // A missing or unreadable snapshot leaves this field unavailable.
+            }
+        }
+        return Optional.empty();
+    }
+
+    static Optional<HoldingsSnapshot> parseHoldings(String body) {
+        try {
+            var response = JSON.readTree(body);
+            if (response == null) {
+                return Optional.empty();
+            }
+            var points = response.path("componentsByNameMap").path("holdings")
+                    .path("containersByNameMap").path("all").path("dataPointsByNameMap");
+            var names = points.path("issueName").path("value");
+            var weights = points.path("holdingPercent").path("value");
+            var classes = points.path("assetClass").path("value");
+            if (!names.isArray() || !weights.isArray() || !classes.isArray()
+                    || names.size() != weights.size() || names.size() != classes.size()) {
+                return Optional.empty();
+            }
+            var date = LocalDate.parse(points.path("asOfDate").path("value").asString(), DateTimeFormatter.BASIC_ISO_DATE);
+            var positions = new ArrayList<Holding>();
+            for (int index = 0; index < names.size(); index++) {
+                if (!"Equity".equalsIgnoreCase(classes.get(index).asString())) {
+                    continue;
+                }
+                var name = names.get(index).asString().strip();
+                var publishedWeight = weights.get(index);
+                if (name.isBlank() || !publishedWeight.isNumber()) {
+                    return Optional.empty();
+                }
+                var weight = publishedWeight.decimalValue().movePointLeft(2);
+                if (weight.compareTo(BigDecimal.ONE) > 0) {
+                    return Optional.empty();
+                }
+                positions.add(new Holding(name, weight));
+            }
+            var snapshot = new HoldingsSnapshot(date, positions);
+            return snapshot.positions().isEmpty() ? Optional.empty() : Optional.of(snapshot);
+        } catch (JacksonException | DateTimeParseException exception) {
+            return Optional.empty();
+        }
+    }
+
     static EtfFactsheet parse(URI source, Document document) throws IOException {
+        return parse(source, document, Optional.empty());
+    }
+
+    private static EtfFactsheet parse(URI source, Document document, Optional<HoldingsSnapshot> holdings)
+            throws IOException {
         var structured = StructuredFundData.from(document);
         var name = structured.flatMap(StructuredFundData::name).or(() -> text(document, "h1.product-title"));
         var isin = fact(document, "isin").filter(ISIN.asMatchPredicate());
@@ -106,7 +206,7 @@ public class ISharesFactsheetReader implements EtfFactsheetReader {
 
         return new EtfFactsheet(source, name.orElseThrow(), isin.orElseThrow(), benchmark, charge,
                 distribution, replication, baseCurrency, List.of(), CurrencyHedge.UNKNOWN,
-                Optional.empty(), countryAllocation(document), sectorAllocation(document), listings(document));
+                holdings, countryAllocation(document), sectorAllocation(document), listings(document));
     }
 
     private static Optional<CountryAllocation> countryAllocation(Document document) {

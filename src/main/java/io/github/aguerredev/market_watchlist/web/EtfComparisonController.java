@@ -65,6 +65,8 @@ public class EtfComparisonController {
             model.addAttribute("funds", List.of(FundColumn.of(comparison.left(), format),
                     FundColumn.of(comparison.right(), format)));
             model.addAttribute("ongoingCostDifference", ongoingCostDifference(comparison, locale));
+            model.addAttribute("holdingsComparison", HoldingsComparison.of(
+                    comparison.left().holdings().orElse(null), comparison.right().holdings().orElse(null), locale));
             var leftAllocation = comparison.left().countryAllocation().orElse(null);
             var rightAllocation = comparison.right().countryAllocation().orElse(null);
             var geographyDates = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale);

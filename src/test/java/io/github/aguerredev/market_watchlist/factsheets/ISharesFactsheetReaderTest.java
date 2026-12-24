@@ -19,6 +19,33 @@ class ISharesFactsheetReaderTest {
             "https://www.ishares.com/uk/individual/en/products/251882/ishares-msci-world-ucits-etf-acc-fund");
 
     @Test
+    void readsDatedEquityPositionsFromThePublicHoldingsComponent() {
+        var page = Jsoup.parse("""
+                <walrus-render-on-client componentkey="HoldingsTable" componentprops='{
+                  "componentId":"holdings", "context":{"productId":"251882"},
+                  "initAsOfDates":{"all":"20260921"}, "apiHost":"https://example.com/"
+                }'></walrus-render-on-client>
+                """);
+        var product = URI.create("https://www.ishares.com/uk/individual/en/products/251882/sample");
+        var request = ISharesFactsheetReader.holdingsRequest(product, page).orElseThrow();
+        assertEquals("www.ishares.com", request.getHost());
+        assertTrue(request.getQuery().contains("portfolioId=251882&asOfDate=20260921"));
+
+        var snapshot = ISharesFactsheetReader.parseHoldings("""
+                {"componentsByNameMap":{"holdings":{"containersByNameMap":{"all":{"dataPointsByNameMap":{
+                  "asOfDate":{"value":20260921},
+                  "issueName":{"value":["Second, Inc.","First","Cash"]},
+                  "holdingPercent":{"value":[3.25,5.50,9.00]},
+                  "assetClass":{"value":["Equity","Equity","Cash"]}
+                }}}}}}
+                """).orElseThrow();
+        assertEquals(LocalDate.of(2026, 9, 21), snapshot.asOf());
+        assertEquals(List.of(
+                new EtfFactsheet.Holding("First", new BigDecimal("0.0550")),
+                new EtfFactsheet.Holding("Second, Inc.", new BigDecimal("0.0325"))), snapshot.positions());
+    }
+
+    @Test
     void combinesStructuredFundPropertiesWithTheKeyFactsTable() throws Exception {
         var document = Jsoup.parse("""
                 <script type="application/ld+json">
