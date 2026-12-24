@@ -22,7 +22,7 @@ import org.springframework.ui.Model;
 
 public final class PriceHistoryView {
 
-    private static final List<ChartRange> CHART_RANGES = List.of(
+    static final List<ChartRange> CHART_RANGES = List.of(
             new ChartRange("1m", 1),
             new ChartRange("3m", 3),
             new ChartRange("1y", 12));
@@ -131,7 +131,7 @@ public final class PriceHistoryView {
         return DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale);
     }
 
-    private static NumberFormat percentFormat(Locale locale) {
+    static NumberFormat percentFormat(Locale locale) {
         var format = NumberFormat.getPercentInstance(locale);
         format.setMinimumFractionDigits(PERCENT_FRACTION_DIGITS);
         format.setMaximumFractionDigits(PERCENT_FRACTION_DIGITS);
@@ -165,7 +165,7 @@ public final class PriceHistoryView {
                 trendKey);
     }
 
-    private static String formatSignedPercent(BigDecimal change, NumberFormat format) {
+    static String formatSignedPercent(BigDecimal change, NumberFormat format) {
         var prefix = change.signum() > 0 ? "+" : "";
         return prefix + format.format(change);
     }
@@ -205,7 +205,7 @@ public final class PriceHistoryView {
         return new ChartRangeView(range.key(), startIndex, DEFAULT_CHART_RANGE.equals(range.key()), null, null);
     }
 
-    private record ChartRange(String key, int months) {
+    record ChartRange(String key, int months) {
     }
 
     public record ChartRangeView(String key, int startIndex, boolean selected, Integer peakIndex, Integer troughIndex) {

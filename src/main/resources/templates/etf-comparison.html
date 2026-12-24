@@ -65,6 +65,61 @@
             </tbody>
         </table>
     </section>
+    <section class="panel" th:if="${funds != null}" aria-labelledby="comparison-returns">
+        <h2 id="comparison-returns" th:text="#{comparison.returns-title}">Price returns</h2>
+        <form class="factsheet-form" method="post" th:action="@{/etfs/compare/listings}"
+              th:if="${!leftSeries.isEmpty() and !rightSeries.isEmpty()
+                       and (leftSeries.size() > 1 or rightSeries.size() > 1)}">
+            <div class="comparison-inputs">
+                <label for="left-listing">
+                    <span th:text="${funds[0].name()}"></span>
+                    <select id="left-listing" name="left">
+                        <option th:each="series, iteration : ${leftSeries}" th:value="${iteration.index}"
+                                th:selected="${iteration.index == leftSelection}"
+                                th:text="${series.symbol() == null ? series.history().currency().currencyCode
+                                         : series.symbol() + ' · ' + series.history().currency().currencyCode}"></option>
+                    </select>
+                </label>
+                <label for="right-listing">
+                    <span th:text="${funds[1].name()}"></span>
+                    <select id="right-listing" name="right">
+                        <option th:each="series, iteration : ${rightSeries}" th:value="${iteration.index}"
+                                th:selected="${iteration.index == rightSelection}"
+                                th:text="${series.symbol() == null ? series.history().currency().currencyCode
+                                         : series.symbol() + ' · ' + series.history().currency().currencyCode}"></option>
+                    </select>
+                </label>
+            </div>
+            <button type="submit" class="button button--primary" th:text="#{comparison.submit}">Compare</button>
+        </form>
+        <p class="indicator-description" th:if="${returnsUnavailable != null}"
+           th:text="${#messages.msg(returnsUnavailable)}"></p>
+        <th:block th:if="${returnRows != null}">
+            <p class="indicator-description" th:text="#{comparison.returns-description}"></p>
+            <p class="indicator-meta" th:text="#{comparison.returns-end(${returnEndDate}, ${returnCurrency})}"></p>
+            <table class="comparison-table" aria-labelledby="comparison-returns">
+                <thead>
+                    <tr>
+                        <th scope="col" th:text="#{comparison.returns-period}">Period</th>
+                        <th scope="col" th:each="fund : ${funds}" th:text="${fund.name()}"></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr th:each="row : ${returnRows}">
+                        <th scope="row">
+                            <span th:text="${#messages.msg('home.chart-range-' + row.key())}"></span>
+                            <p class="indicator-meta" th:if="${row.startDate() != null}"
+                               th:text="#{comparison.returns-start(${row.startDate()})}"></p>
+                        </th>
+                        <td th:if="${row.startDate() == null}" colspan="2"
+                            th:text="#{comparison.returns-insufficient}"></td>
+                        <td th:if="${row.startDate() != null}" th:text="${row.left()}"></td>
+                        <td th:if="${row.startDate() != null}" th:text="${row.right()}"></td>
+                    </tr>
+                </tbody>
+            </table>
+        </th:block>
+    </section>
 </main>
 </body>
 </html>

@@ -302,7 +302,31 @@ class EtfFactsheetControllerTest {
         when(reader.supports(SOURCE.toString())).thenReturn(true);
         when(reader.read(SOURCE.toString())).thenReturn(comparisonFund(SOURCE, "First fund", Optional.of("S&P 500")));
         when(isharesReader.supports(right.toString())).thenReturn(true);
-        when(isharesReader.read(right.toString())).thenReturn(comparisonFund(right, "Second fund", Optional.empty()));
+        when(isharesReader.read(right.toString())).thenReturn(new EtfFactsheet(
+                right, "Second fund", "IE00B4L5Y983", Optional.empty(), Optional.empty(),
+                Distribution.ACCUMULATING, EtfFactsheet.Replication.PHYSICAL, Optional.empty(), List.of(),
+                EtfFactsheet.CurrencyHedge.UNKNOWN, Optional.empty(), Optional.empty(), Optional.empty(),
+                List.of(new EtfFactsheet.Listing("EUNL", "Deutsche Boerse Xetra", "EUR"),
+                        new EtfFactsheet.Listing("IWDA", "Euronext Amsterdam", "EUR"))));
+        var eur = Currency.getInstance("EUR");
+        var start = LocalDate.of(2026, 10, 29);
+        var end = LocalDate.of(2026, 11, 30);
+        when(quoteReader.supports(SOURCE.toString())).thenReturn(true);
+        when(quoteReader.read(SOURCE.toString())).thenReturn(Optional.of(new ExternalQuoteHistory(
+                SOURCE, "First fund", eur, List.of(new ClosingPrice(start, new BigDecimal("100")),
+                        new ClosingPrice(end, new BigDecimal("110")),
+                        new ClosingPrice(end.plusDays(1), new BigDecimal("500"))), false)));
+        when(catalog.listings()).thenReturn(List.of(
+                new ImportableListing("EUNL.XETRA", "EUNL", "Xetra", eur, "Second fund"),
+                new ImportableListing("IWDA.AS", "IWDA", "AS", eur, "Second fund")));
+        when(prices.latestDate("EUNL", "Xetra", eur)).thenReturn(Optional.of(end));
+        when(prices.latestDate("IWDA", "AS", eur)).thenReturn(Optional.of(end));
+        when(prices.findAll("EUNL", "Xetra", eur)).thenReturn(List.of(
+                new ClosingPrice(start, new BigDecimal("200")),
+                new ClosingPrice(start.plusDays(1), new BigDecimal("999")),
+                new ClosingPrice(end, new BigDecimal("180"))));
+        when(prices.findAll("IWDA", "AS", eur)).thenReturn(List.of(
+                new ClosingPrice(start, new BigDecimal("100")), new ClosingPrice(end, new BigDecimal("105"))));
         var path = EtfComparisonController.PATH;
 
         mvc.perform(post(path).session(session).param("leftUrl", SOURCE.toString()).param("rightUrl", right.toString()))
@@ -314,6 +338,16 @@ class EtfFactsheetControllerTest {
         assertEquals(List.of("First fund", "Second fund"), table.select("thead a").eachText());
         assertEquals(List.of("S&P 500", "Unavailable"), table.select("tbody tr").first().select("td").eachText());
         assertEquals(5, table.select("tbody tr").size());
+        var returnRows = Jsoup.parse(page).select("table[aria-labelledby=comparison-returns] tbody tr");
+        assertEquals(3, returnRows.size());
+        assertEquals(List.of("+10.00%", "-10.00%"), returnRows.first().select("td").eachText());
+        assertEquals("1 month From Oct 29, 2026", returnRows.first().selectFirst("th").text());
+        assertEquals("Insufficient shared price history for this period.", returnRows.get(2).selectFirst("td").text());
+        assertEquals(List.of("EUNL.XETRA · EUR", "IWDA.AS · EUR"),
+                Jsoup.parse(page).select("#right-listing option").eachText());
+        mvc.perform(post(path + "/listings").session(session).param("left", "0").param("right", "1"))
+                .andExpect(redirectedUrl(path));
+        mvc.perform(get(path).session(session)).andExpect(content().string(containsString("+5.00%")));
 
         mvc.perform(get(path).session(session).param("lang", "es-ES"))
                 .andExpect(status().isOk())
