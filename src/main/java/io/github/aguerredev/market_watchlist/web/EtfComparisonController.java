@@ -60,6 +60,18 @@ public class EtfComparisonController {
                 var returnFormat = PriceHistoryView.percentFormat(locale);
                 model.addAttribute("returnCurrency", returns.currency());
                 model.addAttribute("returnEndDate", dateFormat.format(returns.endDate()));
+                var dates = returns.closes().stream().map(EtfReturnComparison.SharedClose::date).toList();
+                var ranges = returns.periods().stream().filter(period -> period.startDate() != null)
+                        .map(period -> new ChartPeriod(period.key(), dates.indexOf(period.startDate())))
+                        .toList();
+                if (!ranges.isEmpty()) {
+                    model.addAttribute("comparisonChartRanges", ranges);
+                    model.addAttribute("comparisonChartDates", dates.stream().map(dateFormat::format).toList());
+                    model.addAttribute("comparisonChartLeft", returns.closes().stream()
+                            .map(EtfReturnComparison.SharedClose::left).toList());
+                    model.addAttribute("comparisonChartRight", returns.closes().stream()
+                            .map(EtfReturnComparison.SharedClose::right).toList());
+                }
                 model.addAttribute("returnRows", returns.periods().stream().map(period ->
                         period.startDate() == null ? new ReturnRow(period.key(), null, null, null)
                                 : new ReturnRow(period.key(), dateFormat.format(period.startDate()),
@@ -155,6 +167,8 @@ public class EtfComparisonController {
                     rightSeries.isEmpty() ? null : rightSeries.get(rightSelection).history());
         }
     }
+
+    public record ChartPeriod(String key, int startIndex) {}
 
     public record ReturnRow(String key, String startDate, String left, String right) {}
 

@@ -76,7 +76,8 @@ with saved closes in PostgreSQL. If several are available, choose the
 listings to compare in the price-return section. Both series must use the
 same trading currency. Returns for 1 month, 3 months, and 1 year use the
 latest shared closing date and the last shared close on or before each
-period's start. Cash distributions are excluded. The comparison makes no
+period's start. The chart starts both series at 100 on that same close for
+each available range. Cash distributions are excluded. The comparison makes no
 EODHD requests.
 
 ## Analyze a quote from a URL

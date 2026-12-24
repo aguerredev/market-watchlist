@@ -656,6 +656,38 @@ h3 {
     font: inherit;
 }
 
+.comparison-chart {
+    margin-top: 1rem;
+}
+
+.comparison-chart .chart-ranges {
+    width: fit-content;
+    margin-top: 0.75rem;
+}
+
+.comparison-chart-legend:not([hidden]) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem 1rem;
+    margin: 0.7rem 0 0;
+    padding: 0;
+    list-style: none;
+    font-size: 0.85rem;
+}
+
+.comparison-chart-legend li::before {
+    content: "";
+    display: inline-block;
+    width: 1rem;
+    margin-inline-end: 0.4rem;
+    border-top: 2px solid #08756e;
+    vertical-align: middle;
+}
+
+.comparison-chart-legend li + li::before {
+    border-top: 2px dashed #5446a5;
+}
+
 .comparison-table {
     width: 100%;
     margin-top: 0.9rem;
