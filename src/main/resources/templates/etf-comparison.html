@@ -75,6 +75,16 @@
             </tbody>
         </table>
     </section>
+    <section class="panel" th:if="${funds != null}" aria-labelledby="comparison-ongoing-costs">
+        <h2 id="comparison-ongoing-costs" th:text="#{comparison.ongoing-cost-title}">Ongoing costs</h2>
+        <p th:if="${ongoingCostDifference == null}" th:text="#{comparison.ongoing-cost-unavailable}"></p>
+        <th:block th:if="${ongoingCostDifference != null}" th:object="${ongoingCostDifference}">
+            <p th:if="*{lowerCostFund() != null}"
+               th:text="#{comparison.ongoing-cost-difference(*{lowerCostFund()},*{amount()},*{investment()})}"></p>
+            <p th:if="*{lowerCostFund() == null}" th:text="#{comparison.ongoing-cost-equal}"></p>
+            <p class="indicator-description" th:text="#{comparison.ongoing-cost-assumptions}"></p>
+        </th:block>
+    </section>
     <th:block th:replace="~{allocation-comparison :: exposure('comparison-geography', 'comparison.geography',
         ${geographicRows}, ${leftAllocationDate}, ${rightAllocationDate}, 'factsheet.countries-as-of')}"></th:block>
     <th:block th:replace="~{allocation-comparison :: exposure('comparison-sectors', 'comparison.sectors',
