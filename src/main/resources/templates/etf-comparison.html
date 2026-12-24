@@ -130,10 +130,14 @@
                             <p class="indicator-meta" th:if="${row.startDate() != null}"
                                th:text="#{comparison.returns-start(${row.startDate()})}"></p>
                         </th>
-                        <td th:if="${row.startDate() == null}" colspan="2"
+                        <td th:unless="${row.available()}" colspan="2"
                             th:text="#{comparison.returns-insufficient}"></td>
-                        <td th:if="${row.startDate() != null}" th:text="${row.left()}"></td>
-                        <td th:if="${row.startDate() != null}" th:text="${row.right()}"></td>
+                        <td th:each="cell : ${row.cells()}">
+                            <strong class="comparison-price-return" th:text="${cell.priceReturn()}"></strong>
+                            <p th:text="#{quote-analysis.drawdown-label(${cell.drawdown()})}"></p>
+                            <p class="indicator-meta" th:if="${cell.peakDate() != null}"
+                               th:text="#{quote-analysis.drawdown-dates(${cell.peakDate()}, ${cell.troughDate()})}"></p>
+                        </td>
                     </tr>
                 </tbody>
             </table>

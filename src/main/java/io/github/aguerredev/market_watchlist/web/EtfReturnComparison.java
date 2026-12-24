@@ -3,11 +3,14 @@ package io.github.aguerredev.market_watchlist.web;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.NavigableMap;
+import java.util.Optional;
 import java.util.TreeMap;
 
 import io.github.aguerredev.market_watchlist.quotes.ClosingPrice;
 import io.github.aguerredev.market_watchlist.quotes.DailyChange;
 import io.github.aguerredev.market_watchlist.quotes.ExternalQuoteHistory;
+import io.github.aguerredev.market_watchlist.quotes.MaximumDrawdown;
 
 record EtfReturnComparison(String currency, LocalDate endDate, List<Period> periods,
         List<SharedClose> closes, String unavailableKey) {
@@ -23,6 +26,7 @@ record EtfReturnComparison(String currency, LocalDate endDate, List<Period> peri
         var leftPrices = pricesByDate(left.closes());
         var rightPrices = pricesByDate(right.closes());
         leftPrices.keySet().retainAll(rightPrices.keySet());
+        rightPrices.keySet().retainAll(leftPrices.keySet());
         if (leftPrices.isEmpty()) {
             return unavailable("comparison.returns-no-common-date");
         }
@@ -31,9 +35,8 @@ record EtfReturnComparison(String currency, LocalDate endDate, List<Period> peri
         var periods = PriceHistoryView.CHART_RANGES.stream().map(range -> {
             var start = leftPrices.floorKey(end.minusMonths(range.months()));
             return start == null ? new Period(range.key(), null, null, null)
-                    : new Period(range.key(), start,
-                            DailyChange.calculate(leftPrices.get(start), leftPrices.get(end)),
-                            DailyChange.calculate(rightPrices.get(start), rightPrices.get(end)));
+                    : new Period(range.key(), start, performance(leftPrices.tailMap(start, true)),
+                            performance(rightPrices.tailMap(start, true)));
         }).toList();
         var closes = leftPrices.entrySet().stream()
                 .map(entry -> new SharedClose(entry.getKey(), entry.getValue(), rightPrices.get(entry.getKey())))
@@ -51,7 +54,17 @@ record EtfReturnComparison(String currency, LocalDate endDate, List<Period> peri
         return prices;
     }
 
+    private static Performance performance(NavigableMap<LocalDate, BigDecimal> prices) {
+        var closes = prices.entrySet().stream()
+                .map(entry -> new ClosingPrice(entry.getKey(), entry.getValue()))
+                .toList();
+        return new Performance(DailyChange.calculate(closes.getFirst().price(), closes.getLast().price()),
+                MaximumDrawdown.fromChronologicalHistory(closes));
+    }
+
+    record Performance(BigDecimal priceReturn, Optional<MaximumDrawdown> drawdown) {}
+
     record SharedClose(LocalDate date, BigDecimal left, BigDecimal right) {}
 
-    record Period(String key, LocalDate startDate, BigDecimal leftReturn, BigDecimal rightReturn) {}
+    record Period(String key, LocalDate startDate, Performance left, Performance right) {}
 }

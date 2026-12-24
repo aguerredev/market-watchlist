@@ -1,6 +1,7 @@
 package io.github.aguerredev.market_watchlist.web;
 
 import java.io.IOException;
+import java.math.BigDecimal;
 import java.text.NumberFormat;
 import java.time.format.DateTimeFormatter;
 import java.time.format.FormatStyle;
@@ -73,10 +74,10 @@ public class EtfComparisonController {
                             .map(EtfReturnComparison.SharedClose::right).toList());
                 }
                 model.addAttribute("returnRows", returns.periods().stream().map(period ->
-                        period.startDate() == null ? new ReturnRow(period.key(), null, null, null)
+                        period.startDate() == null ? new ReturnRow(period.key(), null, List.of(), false)
                                 : new ReturnRow(period.key(), dateFormat.format(period.startDate()),
-                                        PriceHistoryView.formatSignedPercent(period.leftReturn(), returnFormat),
-                                        PriceHistoryView.formatSignedPercent(period.rightReturn(), returnFormat)))
+                                        List.of(PerformanceCell.of(period.left(), returnFormat, dateFormat),
+                                                PerformanceCell.of(period.right(), returnFormat, dateFormat)), true))
                         .toList());
             }
         }
@@ -170,7 +171,18 @@ public class EtfComparisonController {
 
     public record ChartPeriod(String key, int startIndex) {}
 
-    public record ReturnRow(String key, String startDate, String left, String right) {}
+    public record ReturnRow(String key, String startDate, List<PerformanceCell> cells, boolean available) {}
+
+    public record PerformanceCell(String priceReturn, String drawdown, String peakDate, String troughDate) {
+        private static PerformanceCell of(EtfReturnComparison.Performance performance,
+                NumberFormat format, DateTimeFormatter dates) {
+            var priceReturn = PriceHistoryView.formatSignedPercent(performance.priceReturn(), format);
+            return performance.drawdown()
+                    .map(fall -> new PerformanceCell(priceReturn, format.format(fall.change()),
+                            dates.format(fall.peak().date()), dates.format(fall.trough().date())))
+                    .orElseGet(() -> new PerformanceCell(priceReturn, format.format(BigDecimal.ZERO), null, null));
+        }
+    }
 
     public record FundColumn(String name, String source, String benchmark, String charge,
             String distributionKey, String replicationKey, String baseCurrency) {
