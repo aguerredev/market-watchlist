@@ -12,25 +12,33 @@ import java.util.Set;
 import java.util.stream.Stream;
 
 import io.github.aguerredev.market_watchlist.factsheets.EtfFactsheet.CountryAllocation;
+import io.github.aguerredev.market_watchlist.factsheets.EtfFactsheet.SectorAllocation;
 
-final class GeographicComparison {
+final class AllocationComparison {
 
     static final int DISPLAY_LIMIT = 5;
     private static final Set<String> AGGREGATES = Set.of("other", "ander", "andere", "otros");
     private static final Map<String, String> COUNTRY_CODES = countryCodes();
 
-    private GeographicComparison() {}
+    private AllocationComparison() {}
 
-    static List<Row> rows(CountryAllocation left, CountryAllocation right, Locale locale) {
-        var leftWeights = byCountry(left);
-        var rightWeights = byCountry(right);
+    static List<Row> countries(CountryAllocation left, CountryAllocation right, Locale locale) {
+        return rows(byCountry(left), byCountry(right), locale, true);
+    }
+
+    static List<Row> sectors(SectorAllocation left, SectorAllocation right, Locale locale) {
+        return rows(bySector(left), bySector(right), locale, false);
+    }
+
+    private static List<Row> rows(Map<String, Weight> leftWeights, Map<String, Weight> rightWeights,
+            Locale locale, boolean localizeCountries) {
         var format = NumberFormat.getPercentInstance(locale);
         format.setMaximumFractionDigits(2);
         return Stream.concat(largest(leftWeights), largest(rightWeights))
                 .distinct()
                 .sorted(Comparator.comparing((String key) -> weight(leftWeights, key).max(weight(rightWeights, key)))
                         .reversed().thenComparing(Comparator.naturalOrder()))
-                .map(key -> new Row(displayName(key, leftWeights, rightWeights, locale),
+                .map(key -> new Row(displayName(key, leftWeights, rightWeights, locale, localizeCountries),
                         formatted(leftWeights.get(key), format), formatted(rightWeights.get(key), format)))
                 .toList();
     }
@@ -49,6 +57,19 @@ final class GeographicComparison {
         return weights;
     }
 
+    private static Map<String, Weight> bySector(SectorAllocation allocation) {
+        var weights = new LinkedHashMap<String, Weight>();
+        if (allocation != null) {
+            for (var entry : allocation.sectors()) {
+                var name = normalize(entry.sector());
+                if (!AGGREGATES.contains(name)) {
+                    weights.putIfAbsent(name, new Weight(entry.sector(), entry.weight()));
+                }
+            }
+        }
+        return weights;
+    }
+
     private static Stream<String> largest(Map<String, Weight> weights) {
         return weights.entrySet().stream().filter(entry -> entry.getValue().value().signum() > 0)
                 .sorted(Map.Entry.<String, Weight>comparingByValue(Comparator.comparing(Weight::value)).reversed())
@@ -60,8 +81,9 @@ final class GeographicComparison {
         return value == null ? BigDecimal.ZERO : value.value();
     }
 
-    private static String displayName(String key, Map<String, Weight> left, Map<String, Weight> right, Locale locale) {
-        if (key.length() == 2 && key.equals(key.toUpperCase(Locale.ROOT))) {
+    private static String displayName(String key, Map<String, Weight> left, Map<String, Weight> right, Locale locale,
+            boolean localizeCountries) {
+        if (localizeCountries && key.length() == 2 && key.equals(key.toUpperCase(Locale.ROOT))) {
             return new Locale.Builder().setRegion(key).build().getDisplayCountry(locale);
         }
         return (left.containsKey(key) ? left.get(key) : right.get(key)).name();
@@ -91,5 +113,5 @@ final class GeographicComparison {
 
     private record Weight(String name, BigDecimal value) {}
 
-    public record Row(String country, String left, String right) {}
+    public record Row(String label, String left, String right) {}
 }

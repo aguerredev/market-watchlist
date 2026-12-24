@@ -317,7 +317,9 @@ class EtfFactsheetControllerTest {
                         new EtfFactsheet.CountryWeight("United States", new BigDecimal("0.7282")),
                         new EtfFactsheet.CountryWeight("Japan", new BigDecimal("0.0564")),
                         new EtfFactsheet.CountryWeight("Canada", new BigDecimal("0.031"))))),
-                Optional.empty(),
+                Optional.of(new EtfFactsheet.SectorAllocation(LocalDate.of(2026, 12, 21), List.of(
+                        new EtfFactsheet.SectorWeight("Financials", new BigDecimal("0.1595")),
+                        new EtfFactsheet.SectorWeight("Information Technology", new BigDecimal("0.2811"))))),
                 List.of(new EtfFactsheet.Listing("EUNL", "Deutsche Boerse Xetra", "EUR"),
                         new EtfFactsheet.Listing("IWDA", "Euronext Amsterdam", "EUR"))));
         var eur = Currency.getInstance("EUR");
@@ -356,6 +358,12 @@ class EtfFactsheetControllerTest {
                 geo.select("tbody tr").eachText());
         assertEquals(List.of("Allocation as of Nov 30, 2026.", "Allocation as of Dec 22, 2026."),
                 geo.select("thead .indicator-meta").eachText());
+        var sectors = Jsoup.parse(page).selectFirst("table[aria-labelledby=comparison-sectors]");
+        assertNotNull(sectors);
+        assertEquals(List.of("Information Technology Unavailable 28.11%", "Financials Unavailable 15.95%"),
+                sectors.select("tbody tr").eachText());
+        assertEquals(List.of("Unavailable", "Allocation as of Dec 21, 2026."),
+                sectors.select("thead .indicator-meta").eachText());
         var returnRows = Jsoup.parse(page).select("table[aria-labelledby=comparison-returns] tbody tr");
         assertEquals(3, returnRows.size());
         assertEquals(List.of("+10.00%", "-10.00%"), returnRows.first().select(".comparison-price-return").eachText());

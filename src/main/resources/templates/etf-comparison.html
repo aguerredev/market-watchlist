@@ -66,40 +66,10 @@
             </tbody>
         </table>
     </section>
-    <section class="panel" th:if="${funds != null}" aria-labelledby="comparison-geography">
-        <h2 id="comparison-geography" th:text="#{comparison.geography-title}">Geographic exposure</h2>
-        <p class="indicator-description" th:if="${geographicRows.isEmpty()}"
-           th:text="#{comparison.geography-unavailable}"></p>
-        <th:block th:unless="${geographicRows.isEmpty()}">
-            <p class="indicator-description" th:text="#{comparison.geography-description}"></p>
-            <table class="comparison-table" aria-labelledby="comparison-geography">
-                <thead>
-                    <tr>
-                        <th scope="col" th:text="#{comparison.geography-country}">Country</th>
-                        <th scope="col">
-                            <span th:text="${funds[0].name()}"></span>
-                            <p class="indicator-meta" th:text="${leftAllocationDate != null
-                                ? #messages.msg('factsheet.countries-as-of', leftAllocationDate)
-                                : #messages.msg('factsheet.missing')}"></p>
-                        </th>
-                        <th scope="col">
-                            <span th:text="${funds[1].name()}"></span>
-                            <p class="indicator-meta" th:text="${rightAllocationDate != null
-                                ? #messages.msg('factsheet.countries-as-of', rightAllocationDate)
-                                : #messages.msg('factsheet.missing')}"></p>
-                        </th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <tr th:each="row : ${geographicRows}">
-                        <th scope="row" th:text="${row.country()}"></th>
-                        <td th:text="${row.left() ?: #messages.msg('factsheet.missing')}"></td>
-                        <td th:text="${row.right() ?: #messages.msg('factsheet.missing')}"></td>
-                    </tr>
-                </tbody>
-            </table>
-        </th:block>
-    </section>
+    <th:block th:replace="~{allocation-comparison :: exposure('comparison-geography', 'comparison.geography',
+        ${geographicRows}, ${leftAllocationDate}, ${rightAllocationDate}, 'factsheet.countries-as-of')}"></th:block>
+    <th:block th:replace="~{allocation-comparison :: exposure('comparison-sectors', 'comparison.sectors',
+        ${sectorRows}, ${leftSectorDate}, ${rightSectorDate}, 'factsheet.sectors-as-of')}"></th:block>
     <section class="panel" th:if="${funds != null}" aria-labelledby="comparison-returns">
         <h2 id="comparison-returns" th:text="#{comparison.returns-title}">Price returns</h2>
         <form class="factsheet-form" method="post" th:action="@{/etfs/compare/listings}"

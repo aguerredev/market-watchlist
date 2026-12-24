@@ -58,9 +58,14 @@ public class EtfComparisonController {
             var leftAllocation = comparison.left().countryAllocation().orElse(null);
             var rightAllocation = comparison.right().countryAllocation().orElse(null);
             var geographyDates = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale);
-            model.addAttribute("geographicRows", GeographicComparison.rows(leftAllocation, rightAllocation, locale));
+            model.addAttribute("geographicRows", AllocationComparison.countries(leftAllocation, rightAllocation, locale));
             model.addAttribute("leftAllocationDate", leftAllocation == null ? null : geographyDates.format(leftAllocation.asOf()));
             model.addAttribute("rightAllocationDate", rightAllocation == null ? null : geographyDates.format(rightAllocation.asOf()));
+            var leftSectors = comparison.left().sectorAllocation().orElse(null);
+            var rightSectors = comparison.right().sectorAllocation().orElse(null);
+            model.addAttribute("sectorRows", AllocationComparison.sectors(leftSectors, rightSectors, locale));
+            model.addAttribute("leftSectorDate", leftSectors == null ? null : geographyDates.format(leftSectors.asOf()));
+            model.addAttribute("rightSectorDate", rightSectors == null ? null : geographyDates.format(rightSectors.asOf()));
             model.addAttribute("leftSeries", comparison.leftSeries());
             model.addAttribute("rightSeries", comparison.rightSeries());
             model.addAttribute("leftSelection", comparison.leftSelection());
