@@ -17,6 +17,7 @@ import io.github.aguerredev.market_watchlist.factsheets.EtfFactsheet.SectorAlloc
 final class AllocationComparison {
 
     static final int DISPLAY_LIMIT = 5;
+    private static final int CONCENTRATION_SECTOR_COUNT = 3;
     private static final Set<String> AGGREGATES = Set.of("other", "ander", "andere", "otros");
     private static final Map<String, String> COUNTRY_CODES = countryCodes();
 
@@ -30,11 +31,28 @@ final class AllocationComparison {
         return rows(bySector(left), bySector(right), locale, false);
     }
 
-    private static List<Row> rows(Map<String, Weight> leftWeights, Map<String, Weight> rightWeights,
-            Locale locale, boolean localizeCountries) {
+    static SectorConcentration sectorConcentration(SectorAllocation allocation, Locale locale) {
+        var weights = bySector(allocation);
+        var leaders = largest(weights, CONCENTRATION_SECTOR_COUNT).map(weights::get).toList();
+        if (leaders.size() < CONCENTRATION_SECTOR_COUNT) {
+            return null;
+        }
+        var format = percentFormat(locale);
+        var largest = leaders.getFirst();
+        var total = leaders.stream().map(Weight::value).reduce(BigDecimal.ZERO, BigDecimal::add);
+        return new SectorConcentration(largest.name(), formatted(largest, format), format.format(total));
+    }
+
+    private static NumberFormat percentFormat(Locale locale) {
         var format = NumberFormat.getPercentInstance(locale);
         format.setMaximumFractionDigits(2);
-        return Stream.concat(largest(leftWeights), largest(rightWeights))
+        return format;
+    }
+
+    private static List<Row> rows(Map<String, Weight> leftWeights, Map<String, Weight> rightWeights,
+            Locale locale, boolean localizeCountries) {
+        var format = percentFormat(locale);
+        return Stream.concat(largest(leftWeights, DISPLAY_LIMIT), largest(rightWeights, DISPLAY_LIMIT))
                 .distinct()
                 .sorted(Comparator.comparing((String key) -> weight(leftWeights, key).max(weight(rightWeights, key)))
                         .reversed().thenComparing(Comparator.naturalOrder()))
@@ -70,10 +88,10 @@ final class AllocationComparison {
         return weights;
     }
 
-    private static Stream<String> largest(Map<String, Weight> weights) {
+    private static Stream<String> largest(Map<String, Weight> weights, int limit) {
         return weights.entrySet().stream().filter(entry -> entry.getValue().value().signum() > 0)
                 .sorted(Map.Entry.<String, Weight>comparingByValue(Comparator.comparing(Weight::value)).reversed())
-                .limit(DISPLAY_LIMIT).map(Map.Entry::getKey);
+                .limit(limit).map(Map.Entry::getKey);
     }
 
     private static BigDecimal weight(Map<String, Weight> weights, String key) {
@@ -112,6 +130,8 @@ final class AllocationComparison {
     }
 
     private record Weight(String name, BigDecimal value) {}
+
+    public record SectorConcentration(String sector, String weight, String topThreeWeight) {}
 
     public record Row(String label, String left, String right) {}
 }

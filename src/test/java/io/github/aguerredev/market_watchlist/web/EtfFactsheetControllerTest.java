@@ -318,6 +318,8 @@ class EtfFactsheetControllerTest {
                         new EtfFactsheet.CountryWeight("Japan", new BigDecimal("0.0564")),
                         new EtfFactsheet.CountryWeight("Canada", new BigDecimal("0.031"))))),
                 Optional.of(new EtfFactsheet.SectorAllocation(LocalDate.of(2026, 12, 21), List.of(
+                        new EtfFactsheet.SectorWeight("Other", new BigDecimal("0.4544")),
+                        new EtfFactsheet.SectorWeight("Industrials", new BigDecimal("0.105")),
                         new EtfFactsheet.SectorWeight("Financials", new BigDecimal("0.1595")),
                         new EtfFactsheet.SectorWeight("Information Technology", new BigDecimal("0.2811"))))),
                 List.of(new EtfFactsheet.Listing("EUNL", "Deutsche Boerse Xetra", "EUR"),
@@ -360,10 +362,18 @@ class EtfFactsheetControllerTest {
                 geo.select("thead .indicator-meta").eachText());
         var sectors = Jsoup.parse(page).selectFirst("table[aria-labelledby=comparison-sectors]");
         assertNotNull(sectors);
-        assertEquals(List.of("Information Technology Unavailable 28.11%", "Financials Unavailable 15.95%"),
+        assertEquals(List.of("Information Technology Unavailable 28.11%", "Financials Unavailable 15.95%",
+                        "Industrials Unavailable 10.5%"),
                 sectors.select("tbody tr").eachText());
         assertEquals(List.of("Unavailable", "Allocation as of Dec 21, 2026."),
                 sectors.select("thead .indicator-meta").eachText());
+        var concentration = Jsoup.parse(page).selectFirst("section[aria-labelledby=comparison-sector-concentration]");
+        assertNotNull(concentration);
+        assertEquals(List.of("First fund", "Second fund"), concentration.select("thead th").eachText());
+        assertEquals(List.of("Not enough published sector data to calculate concentration.",
+                        "Largest sector: Information Technology (28.11%).",
+                        "The three largest sectors make up 54.56% of the fund."),
+                concentration.select("td p").eachText());
         var returnRows = Jsoup.parse(page).select("table[aria-labelledby=comparison-returns] tbody tr");
         assertEquals(3, returnRows.size());
         assertEquals(List.of("+10.00%", "-10.00%"), returnRows.first().select(".comparison-price-return").eachText());

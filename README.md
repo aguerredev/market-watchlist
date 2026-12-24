@@ -79,6 +79,11 @@ Geographic exposure combines up to five leading countries per fund and
 shows each issuer's snapshot date. A missing value means the country was
 not reported separately. An explicit zero remains visible. Sector exposure
 uses the same rules for the largest sectors and retains their published labels.
+For each fund with at least three reported sectors with positive weights,
+the comparison identifies its largest sector and shows the combined weight
+of its three largest sectors. The summaries appear side by side, with a
+message when a fund has insufficient published sector data. This helps
+explain how much of each fund is exposed to a few industries.
 
 The price-return table uses issuer history when available, or matching listings
 with saved closes in PostgreSQL. If several are available, choose the
